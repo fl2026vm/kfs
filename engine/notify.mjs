@@ -5,6 +5,7 @@
                DRY=1        prova: dice quanti avvisi manderebbe, non spedisce e non salva niente
    Il repository è pubblico e lo sono anche i log: qui non si stampano mai nomi, titoli o testi, solo numeri. */
 process.env.TZ = "Europe/Rome";
+import { readFileSync } from "node:fs";
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
@@ -73,6 +74,19 @@ async function deliver(msgs) {
     }
   }
   return { ok, bad, gone };
+}
+
+/* avviso a tutta la prima comitiva lanciato da GitHub («Run workflow»): il testo si legge dall'evento, non dalle variabili,
+   così non finisce nei log pubblici. Va in coda come un avviso del fondatore scritto dall'app e parte in questo stesso giro. */
+{
+  let inp = {};
+  try { if (process.env.GITHUB_EVENT_PATH) inp = (JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")).inputs) || {}; } catch (e) {}
+  const testo = String(inp.avviso_testo || "").trim(), titolo = String(inp.avviso_titolo || "").trim();
+  if (testo && !DRY) {
+    await db.collection("kfs_broadcast").add({ title: (titolo || "KFS").slice(0, 60), body: testo.slice(0, 240), to: "all", ref: "", urgent: false,
+      by: "github", byName: String(inp.avviso_firma || "Vittorio").slice(0, 40), key: "", createdAt: new Date(), status: "queued" });
+    console.log("Avviso a tutti messo in coda da GitHub.");
+  }
 }
 
 const groups = [""];

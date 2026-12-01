@@ -11,6 +11,18 @@ on:
         description: "Solo prova: conta cosa manderebbe, senza spedire niente"
         type: boolean
         default: false
+      avviso_titolo:
+        description: "Avviso a tutta la comitiva: titolo (max 60 caratteri)"
+        type: string
+        default: ""
+      avviso_testo:
+        description: "Avviso a tutta la comitiva: testo (max 240). Vuoto = nessun avviso"
+        type: string
+        default: ""
+      avviso_firma:
+        description: "Avviso a tutta la comitiva: firma"
+        type: string
+        default: "Vittorio"
       prova_a:
         description: "Manda solo una notifica di prova a questa persona (scrivi il nome come in KFS)"
         type: string
