@@ -1,0 +1,9 @@
+{
+  "name": "kfs-notifiche",
+  "private": true,
+  "type": "module",
+  "description": "KFS: invio delle notifiche push ogni 15 minuti (GitHub Actions)",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "TZ=Europe/Rome node --test" },
+  "dependencies": { "firebase-admin": "^13.0.0" }
+}

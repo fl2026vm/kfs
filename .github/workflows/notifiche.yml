@@ -1,0 +1,57 @@
+# KFS · motore delle notifiche: ogni 15 minuti guarda l'agenda e manda gli avvisi.
+# Gratis nei repository pubblici. Serve il segreto FIREBASE_SA (vedi README).
+name: Notifiche KFS
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      prova:
+        description: "Solo prova: mostra cosa manderebbe, senza spedire niente"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: notifiche
+  cancel-in-progress: false
+
+jobs:
+  avvisi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: engine/package-lock.json
+      - name: Prepara il motore
+        working-directory: engine
+        run: npm ci --omit=dev --no-audit --no-fund
+      - name: Manda gli avvisi
+        working-directory: engine
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          APP_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          TZ: Europe/Rome
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.prova && '1' || '' }}
+        run: node notify.mjs
+      # GitHub spegne i lavori programmati dopo 60 giorni senza novità nel repository:
+      # una volta al mese il motore lascia un segno e resta acceso.
+      - name: Resta acceso
+        if: github.event_name == 'schedule'
+        run: |
+          mese=$(date -u +%Y-%m)
+          if [ "$(cat .github/acceso 2>/dev/null)" != "$mese" ]; then
+            echo "$mese" > .github/acceso
+            git config user.name "kfs-motore"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .github/acceso
+            git commit -m "Motore delle notifiche acceso: $mese"
+            git push
+          fi

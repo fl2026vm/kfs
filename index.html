@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KFS · ke facciamo stasera?</title>
+<meta name="description" content="L'agenda del gruppo: proponi un'attività, segna quando ci sei, vinci il contest del mese.">
+<meta property="og:title" content="KFS · ke facciamo stasera?">
+<meta property="og:description" content="L'agenda del gruppo: proponi un'attività, segna quando ci sei, vinci il contest del mese.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#4a2f22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KFS">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=IM+Fell+DW+Pica:ital@0;1&family=Special+Elite&display=swap" rel="stylesheet">
+
+<script>
+/* ============================================================
+   COLLEGAMENTO ALL'ARCHIVIO CONDIVISO (Firebase, piano gratuito)
+   ------------------------------------------------------------
+   Finché FIREBASE_CONFIG è null l'app gira in "modalità prova":
+   i dati restano solo sul telefono di chi la apre.
+   Per condividerla con il gruppo incolla qui sotto la
+   configurazione del tuo progetto Firebase, così:
+
+   const FIREBASE_CONFIG = {
+     apiKey: "...",
+     authDomain: "...",
+     projectId: "...",
+     appId: "..."
+   };
+
+   Poi, nella console Firebase:
+   1. Authentication: attiva "Anonimo" e "Google"; in Impostazioni,
+      Domini autorizzati, aggiungi l'indirizzo del sito.
+   2. Firestore: incolla le regole del file firestore.rules.
+   3. Firestore: crea la raccolta kfs_config, documento "gate",
+      campo "code" (stringa) = la parola d'ordine del gruppo.
+   ============================================================ */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyApYkIT5X0oTedkdpBc93MRLSuRITWJdjE",
+  authDomain: "kfs-ke-facciamo-stasera.firebaseapp.com",
+  projectId: "kfs-ke-facciamo-stasera",
+  storageBucket: "kfs-ke-facciamo-stasera.firebasestorage.app",
+  messagingSenderId: "1004424099761",
+  appId: "1:1004424099761:web:73b54f91902d73018d6f90"
+};
+</script>
+
+
+<style>
+:root{
+  /* Agenda cartacea: pagina a righe con margine rosso, copertina in pelle, polaroid fissate col nastro */
+  --paper:#ece2c6;
+  --paper-deep:#e0d3b0;
+  --photo-white:#fbf8ef;
+  --ink:#22304f;
+  --pencil:#6b6558;
+  --rule:rgba(74,104,140,.28);
+  --margin:#b23a30;
+  --leather:#4a2f22;
+  --leather-dark:#2f1d14;
+  --tape:rgba(217,180,74,.72);
+  --stamp-ok:#2f6b4f;
+  --font-display:"IM Fell DW Pica", "Iowan Old Style", Georgia, serif;
+  --font-type:"Special Elite", "Courier New", Courier, monospace;
+  --font-hand:"Caveat", "Bradley Hand", "Segoe Print", cursive;
+  --line:28px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--leather-dark);
+  background-image:radial-gradient(circle at 20% 10%, #5a3a29 0, transparent 55%),radial-gradient(circle at 90% 90%, #3b241a 0, transparent 50%);
+  color:var(--ink);
+  font-family:var(--font-type);
+  font-size:16px;
+  line-height:1.45;
+  -webkit-text-size-adjust:100%;
+}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px dashed var(--margin);outline-offset:2px}
+[hidden]{display:none!important}
+
+#app{
+  max-width:520px;height:100%;margin:0 auto;
+  display:flex;flex-direction:column;
+  background:var(--paper);
+  box-shadow:0 0 40px rgba(0,0,0,.6);
+  position:relative;overflow:hidden;
+}
+
+/* --- testata del giorno --- */
+.daybar{
+  flex:none;display:flex;align-items:center;gap:12px;
+  padding:12px 16px 10px 44px;
+  background:var(--leather);color:#f1e3c4;
+  border-bottom:3px double #c9a66b;
+}
+.daybar .num{font-family:var(--font-display);font-size:44px;line-height:.9}
+.daybar .when{font-size:12px;letter-spacing:.12em;text-transform:uppercase;line-height:1.3;opacity:.9}
+.brand{margin-left:auto;text-align:right}
+.brand b{
+  display:inline-block;font-family:var(--font-display);font-weight:400;font-size:30px;letter-spacing:.14em;line-height:1;
+  border:2px solid #f1e3c4;border-radius:4px;padding:3px 6px 1px 10px;transform:rotate(-3deg);
+}
+.brand span{display:block;font-family:var(--font-hand);font-size:18px;line-height:1;margin-top:5px}
+.who{
+  background:none;border:0;padding:0;color:#f1e3c4;font-family:var(--font-hand);font-size:17px;
+  text-decoration:underline dotted;text-underline-offset:3px;
+}
+
+/* --- pagina a righe --- */
+#view{
+  flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:var(--line) 16px 32px 44px;
+  background:
+    linear-gradient(90deg, transparent 33px, var(--margin) 33px, var(--margin) 34px, transparent 34px),
+    repeating-linear-gradient(transparent 0, transparent calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px), var(--rule) var(--line)),
+    var(--paper);
+  background-attachment:local;
+  position:relative;
+}
+/* fori della rilegatura */
+#app::before{
+  content:"";position:absolute;left:10px;top:120px;bottom:90px;width:14px;z-index:3;pointer-events:none;
+  background:radial-gradient(circle at 7px 7px, var(--leather-dark) 0 6px, transparent 6.5px) 0 0/14px 25%;
+  opacity:.85;
+}
+
+.banner{
+  flex:none;padding:8px 16px 8px 44px;background:var(--paper-deep);
+  border-bottom:1px dashed var(--pencil);font-size:13px;color:var(--ink);
+}
+.banner b{color:var(--margin);font-weight:400}
+
+h2{
+  font-family:var(--font-display);font-weight:400;font-size:26px;line-height:var(--line);
+  margin:0 0 var(--line);text-wrap:balance;
+}
+h2 small{display:block;font-family:var(--font-type);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--pencil)}
+.note{font-family:var(--font-hand);font-size:21px;line-height:var(--line);color:var(--pencil);margin:0 0 var(--line)}
+
+/* --- polaroid --- */
+.wall{display:flex;flex-direction:column;gap:38px;padding-right:6px;margin-bottom:calc(var(--line)*2)}
+.polaroid{
+  display:block;width:100%;text-align:left;border:0;
+  background:var(--photo-white);padding:12px 12px 14px;
+  box-shadow:0 1px 1px rgba(0,0,0,.25), 0 10px 18px -6px rgba(47,29,20,.45);
+  position:relative;transform:rotate(-1.4deg);
+  transition:transform .18s ease;
+}
+.wall .polaroid:nth-child(even){transform:rotate(1.6deg)}
+.wall .polaroid:nth-child(3n){transform:rotate(-.5deg)}
+.polaroid::before{ /* nastro adesivo */
+  content:"";position:absolute;top:-13px;left:50%;width:92px;height:26px;margin-left:-46px;
+  background:var(--tape);transform:rotate(-2deg);
+  box-shadow:0 1px 2px rgba(0,0,0,.18);
+  clip-path:polygon(0 12%,4% 0,9% 14%,14% 0,100% 0,100% 88%,96% 100%,91% 86%,86% 100%,0 100%);
+}
+button.polaroid:active{transform:rotate(0) scale(.985)}
+.shot{position:relative;aspect-ratio:1/1;background:#2b2b2b;overflow:hidden}
+.shot img{width:100%;height:100%;object-fit:cover;display:block;filter:sepia(.28) contrast(1.04) saturate(.92)}
+.shot::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 50px rgba(40,20,5,.45);pointer-events:none}
+.cap{font-family:var(--font-hand);font-weight:700;font-size:30px;line-height:1.05;margin:12px 2px 4px;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--pencil);margin:0 2px}
+.meta .timer{color:var(--margin)}
+.tally{display:flex;align-items:center;gap:8px;margin:8px 2px 0;font-size:13px}
+.dots{display:flex;flex-wrap:wrap;gap:4px}
+.dot{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--ink)}
+.dot.on{background:var(--ink)}
+.dot.min{border-color:var(--margin)}
+.dot.min.on{background:var(--margin)}
+
+.stamp{
+  position:absolute;right:8px;bottom:10px;z-index:2;
+  font-family:var(--font-type);font-size:17px;letter-spacing:.14em;text-transform:uppercase;
+  padding:5px 9px 2px;border:3px double currentColor;border-radius:5px;
+  transform:rotate(-9deg);background:rgba(251,248,239,.82);
+}
+.stamp.ok{color:var(--stamp-ok)}
+.stamp.no{color:var(--margin)}
+.stamp.demo{left:8px;right:auto;top:8px;bottom:auto;font-size:11px;color:var(--pencil);transform:rotate(-4deg)}
+
+/* --- controlli --- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;
+  padding:10px 16px 7px;border:2px solid var(--ink);border-radius:3px;background:var(--photo-white);
+  color:var(--ink);text-decoration:none;box-shadow:3px 3px 0 var(--ink);
+}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.primary{background:var(--ink);color:var(--photo-white);box-shadow:3px 3px 0 var(--margin)}
+.btn.quiet{border-style:dashed;box-shadow:none}
+.btn.danger{border-color:var(--margin);color:var(--margin);box-shadow:none;border-style:dashed}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.row > *{flex:1 1 140px}
+
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:var(--line)}
+.field label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--pencil)}
+.field small{font-size:12px;color:var(--pencil)}
+.field input,.field textarea{
+  width:100%;min-width:0;background:rgba(251,248,239,.75);border:0;border-bottom:2px solid var(--ink);
+  border-radius:0;padding:9px 8px 6px;font-size:16px;
+}
+.field textarea{min-height:92px;resize:vertical;line-height:1.4}
+.err{color:var(--margin);font-size:14px;margin:0 0 var(--line)}
+.photo-pick{display:block;cursor:pointer}
+.photo-pick .shot{display:grid;place-items:center;background:var(--paper-deep);border:2px dashed var(--pencil)}
+.photo-pick .shot span{font-family:var(--font-hand);font-size:24px;color:var(--pencil);padding:16px;text-align:center}
+.photo-pick input{position:absolute;opacity:0;width:1px;height:1px}
+
+/* --- linguette --- */
+.tabs{flex:none;display:flex;gap:4px;padding:0 8px 0 40px;background:var(--leather);border-top:3px double #c9a66b}
+.tabs button{
+  flex:1;border:0;padding:12px 4px calc(10px + env(safe-area-inset-bottom, 0px));
+  background:var(--paper-deep);color:var(--ink);font-size:13px;letter-spacing:.08em;text-transform:uppercase;
+  border-radius:0 0 8px 8px;opacity:.72;
+}
+.tabs button[aria-current="page"]{background:var(--paper);opacity:1;box-shadow:inset 0 -3px 0 var(--margin)}
+
+/* --- scheda evento --- */
+#sheet{
+  position:absolute;inset:0;z-index:5;background:var(--paper);overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:16px 16px 40px 44px;
+  background:
+    linear-gradient(90deg, transparent 33px, var(--margin) 33px, var(--margin) 34px, transparent 34px),
+    var(--paper);
+  background-attachment:local;
+}
+.back{background:none;border:0;padding:8px 0;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--pencil);margin-bottom:18px}
+.desc{white-space:pre-wrap;overflow-wrap:anywhere;margin:18px 0}
+.facts{margin:0 0 22px;padding:0;list-style:none;border-top:1px solid var(--rule)}
+.facts li{display:flex;justify-content:space-between;gap:12px;padding:8px 0 5px;border-bottom:1px solid var(--rule);font-size:14px}
+.facts span:first-child{color:var(--pencil);text-transform:uppercase;font-size:12px;letter-spacing:.08em;flex:none}
+.facts span:last-child{text-align:right}
+.decided{font-family:var(--font-hand);font-weight:700;font-size:30px;line-height:1.1;margin:0 0 18px;transform:rotate(-1deg)}
+.decided.no{color:var(--margin)}
+.decided.ok{color:var(--stamp-ok)}
+h3{font-family:var(--font-display);font-weight:400;font-size:21px;margin:26px 0 8px}
+
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:10px}
+.cal .dow{font-size:11px;text-align:center;color:var(--pencil);text-transform:uppercase;padding-bottom:2px}
+.cal .day{
+  aspect-ratio:1/1.05;min-width:0;border:1px solid var(--rule);background:rgba(251,248,239,.6);border-radius:2px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;position:relative;
+}
+.cal .day .n{font-family:var(--font-display);font-size:20px;line-height:1}
+.cal .day .m{font-size:9px;text-transform:uppercase;color:var(--pencil);line-height:1}
+.cal .day .c{font-size:10px;color:var(--pencil);line-height:1;font-variant-numeric:tabular-nums}
+.cal .day.mine{background:var(--ink);color:var(--photo-white);border-color:var(--ink)}
+.cal .day.mine .m,.cal .day.mine .c{color:#cfd6e4}
+.cal .day.best::after{content:"";position:absolute;inset:-3px;border:2px solid var(--margin);border-radius:48% 52% 50% 46%/52% 46% 54% 48%;transform:rotate(-4deg);pointer-events:none}
+.cal .day.full:not(.mine){opacity:.45}
+.cal .day[disabled]{cursor:default}
+.cal .gap{visibility:hidden}
+.legend{font-size:12px;color:var(--pencil);margin:0 0 16px}
+.people{display:flex;flex-wrap:wrap;gap:6px 8px;margin:0 0 8px;padding:0;list-style:none}
+.people li{font-family:var(--font-hand);font-size:20px;line-height:1;padding:5px 9px 4px;border:1.5px solid var(--ink);border-radius:14px 12px 15px 11px}
+.people li.out{border-style:dashed;color:var(--pencil);border-color:var(--pencil)}
+.stack{display:flex;flex-direction:column;gap:12px;margin-top:22px}
+
+/* --- contest --- */
+.monthnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:var(--line)}
+.monthnav button{width:44px;height:44px;border:2px solid var(--ink);background:var(--photo-white);border-radius:50%;font-size:18px;line-height:1}
+.monthnav button[disabled]{opacity:.3}
+.monthnav strong{font-family:var(--font-display);font-weight:400;font-size:24px;text-transform:capitalize;text-align:center}
+.rank{list-style:none;margin:0 0 calc(var(--line)*1.5);padding:0;display:flex;flex-direction:column;gap:10px}
+.rank li{display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:10px;background:var(--photo-white);padding:10px 12px 8px;box-shadow:0 4px 8px -4px rgba(47,29,20,.5);position:relative}
+.rank .pos{font-family:var(--font-display);font-size:30px;line-height:1;text-align:center}
+.rank .nm{font-family:var(--font-hand);font-weight:700;font-size:25px;line-height:1.05;overflow-wrap:anywhere}
+.rank .sub{display:block;font-size:12px;color:var(--pencil)}
+.rank .pts{font-family:var(--font-display);font-size:28px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rank .pts small{font-family:var(--font-type);font-size:11px;color:var(--pencil)}
+.rank li.win{outline:2px solid var(--margin);outline-offset:2px}
+.rank li.win .stamp{position:absolute;right:64px;top:-12px;bottom:auto;font-size:11px}
+.rules{background:var(--photo-white);padding:14px 16px 12px;font-size:14px;transform:rotate(.5deg);box-shadow:0 6px 12px -6px rgba(47,29,20,.5);margin-bottom:var(--line)}
+.rules table{width:100%;border-collapse:collapse}
+.rules td{padding:5px 0 3px;border-bottom:1px dashed var(--rule);vertical-align:top}
+.rules td:last-child{text-align:right;white-space:nowrap;padding-left:10px;font-variant-numeric:tabular-nums}
+.rules tr:last-child td{border-bottom:0}
+.neg{color:var(--margin)}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:flex;justify-content:space-between;gap:12px;padding:7px 0 4px;border-bottom:1px solid var(--rule);font-size:14px}
+.log li span:first-child{overflow-wrap:anywhere}
+.log li span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* --- nome e avvisi --- */
+.modal{position:absolute;inset:0;z-index:8;background:rgba(47,29,20,.72);display:grid;place-items:center;padding:24px}
+.modal .card{background:var(--photo-white);padding:24px 20px 20px;width:100%;max-width:360px;transform:rotate(-1deg);box-shadow:0 20px 40px rgba(0,0,0,.5)}
+.modal h2{margin-bottom:8px}
+#toast{
+  position:absolute;left:50%;bottom:86px;z-index:9;transform:translateX(-50%);
+  background:var(--ink);color:var(--photo-white);padding:10px 16px 7px;font-size:14px;max-width:86%;text-align:center;border-radius:3px;
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* --- coinvolgimento: segnalini, idee, bigliettini, voti, ricordi, timbri --- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.clip{
+  position:absolute;left:-8px;top:18px;z-index:3;background:var(--margin);color:var(--photo-white);
+  font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:5px 10px 2px 12px;
+  box-shadow:2px 2px 0 rgba(47,29,20,.35);transform:rotate(-4deg);
+}
+.clip.new{background:var(--ink)}
+.streak{font-family:var(--font-hand);font-size:21px;line-height:var(--line);margin:0 0 var(--line);color:var(--stamp-ok)}
+.streak.risk{color:var(--margin)}
+.streak b{font-weight:700;text-decoration:underline wavy;text-underline-offset:4px}
+.tabs button{position:relative;font-size:11.5px;letter-spacing:.04em;padding-left:2px;padding-right:2px}
+.tabs .count{
+  position:absolute;top:2px;right:2px;min-width:17px;height:17px;border-radius:10px;background:var(--margin);color:var(--photo-white);
+  font-size:10px;line-height:18px;text-align:center;padding:0 4px;letter-spacing:0;
+}
+.inline{display:flex;gap:10px;align-items:stretch;margin:0 0 var(--line)}
+.inline input{flex:1;min-width:0;background:rgba(251,248,239,.75);border:0;border-bottom:2px solid var(--ink);border-radius:0;padding:9px 8px 6px;font-size:16px}
+.inline .btn{flex:none}
+.link{background:none;border:0;padding:8px 0 0;font-size:12px;color:var(--pencil);text-decoration:underline dotted;text-underline-offset:3px}
+.btn.on{background:var(--stamp-ok);border-color:var(--stamp-ok);color:var(--photo-white);box-shadow:3px 3px 0 var(--ink)}
+.ideas{list-style:none;margin:28px 0 0;padding:0;display:flex;flex-direction:column;gap:22px}
+.ideas li{background:var(--photo-white);padding:14px 14px 12px;box-shadow:0 6px 12px -6px rgba(47,29,20,.5);transform:rotate(-.6deg);border-left:6px solid var(--tape)}
+.ideas li:nth-child(even){transform:rotate(.7deg)}
+.idea-text{font-family:var(--font-hand);font-weight:700;font-size:27px;line-height:1.1;margin:0 0 4px;overflow-wrap:anywhere}
+.idea-by{font-size:12px;color:var(--pencil);margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:-14px 0 var(--line)}
+.chip{font-family:var(--font-hand);font-size:19px;line-height:1;padding:6px 11px 5px;background:var(--photo-white);border:1.5px dashed var(--pencil);border-radius:14px 12px 15px 11px}
+.people li.no{border-style:dotted;color:var(--pencil);border-color:var(--pencil);text-decoration:line-through}
+.slips{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:10px}
+.slips li{background:#f3e7a9;padding:9px 12px 7px;box-shadow:1px 3px 5px -2px rgba(47,29,20,.45);font-size:14px;overflow-wrap:anywhere;max-width:92%}
+.slips li:nth-child(even){align-self:flex-end;background:#e9d9c2}
+.slips b{display:block;font-family:var(--font-hand);font-size:19px;line-height:1;font-weight:700;margin-bottom:2px}
+.stars{display:flex;gap:6px;margin:0 0 8px}
+.stars button{width:46px;height:46px;border:2px solid var(--ink);background:var(--photo-white);border-radius:50%;font-size:22px;line-height:1;color:var(--paper-deep)}
+.stars button.on{background:var(--ink);color:#e7c65a}
+.mems{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;margin:0 0 16px}
+.polaroid.mini{margin:0;padding:6px 6px 4px}
+.polaroid.mini::before{display:none}
+.polaroid.mini figcaption{font-family:var(--font-hand);font-size:16px;line-height:1.1;text-align:center;padding-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 8px}
+.stats div{background:var(--photo-white);padding:12px 12px 9px;box-shadow:0 4px 8px -4px rgba(47,29,20,.5)}
+.stats b{display:block;font-family:var(--font-display);font-weight:400;font-size:38px;line-height:1;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--pencil);line-height:1.3;display:block;margin-top:4px}
+.badges{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:20px 12px}
+.badges li{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.seal{
+  width:118px;height:118px;border-radius:50%;display:grid;place-items:center;padding:10px;
+  border:2px dashed var(--pencil);color:var(--pencil);opacity:.55;
+  font-size:11px;letter-spacing:.03em;text-transform:uppercase;line-height:1.25;
+}
+.badges li.on .seal{border:4px double var(--stamp-ok);color:var(--stamp-ok);opacity:1;background:rgba(47,107,79,.07)}
+.badges li:nth-child(3n).on .seal{border-color:var(--margin);color:var(--margin);background:rgba(178,58,48,.06)}
+.badges .how{font-size:12px;color:var(--pencil);line-height:1.35}
+.badges li.on .how{font-family:var(--font-hand);font-size:18px;color:var(--ink)}
+
+.cal .day.off{opacity:.3;background:transparent;border-style:dashed}
+.polaroid.mini .link{display:block;margin:0 auto;padding-top:2px}
+.slips .link{font-size:11px}
+
+/* --- scheda completa, avvisi, conversazione --- */
+.pin{background:#f3e7a9;padding:12px 14px 10px;margin-top:20px;box-shadow:1px 4px 7px -3px rgba(47,29,20,.5);transform:rotate(-.7deg);border-top:8px solid var(--tape)}
+.pin b{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--margin);font-weight:400;margin-bottom:3px}
+.pin span{font-family:var(--font-hand);font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+.facts a{color:var(--margin)}
+.slips li.org{background:var(--photo-white);border-left:5px solid var(--margin)}
+.slips b i{font-family:var(--font-type);font-style:normal;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--margin)}
+.slips b time{font-family:var(--font-type);font-size:10px;font-weight:400;color:var(--pencil);margin-left:8px}
+.modal{overflow-y:auto;align-items:start}
+.modal .card{margin:auto}
+.modal .card.tall{transform:none;max-width:420px}
+.modal .card.tall .field{margin-bottom:16px}
+
+/* --- aiuto e registro modifiche --- */
+.helpbtn{position:absolute;top:12px;left:12px;width:28px;height:28px;border-radius:50%;border:2px solid #f1e3c4;background:transparent;color:#f1e3c4;font-family:var(--font-display);font-size:17px;line-height:1;padding:0}
+.daybar{position:relative}
+.daybar .num{margin-left:22px}
+.help{display:flex;flex-direction:column;max-height:88vh}
+.helphead{display:flex;justify-content:space-between;align-items:baseline}
+.helphead h2{margin:0 0 8px}
+.chatlog{flex:1;min-height:140px;max-height:42vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px 2px;border-top:1px dashed var(--pencil);border-bottom:1px dashed var(--pencil)}
+.bubble{max-width:88%;padding:9px 12px 7px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.bubble.bot{align-self:flex-start;background:#f3e7a9;box-shadow:1px 3px 5px -2px rgba(47,29,20,.45)}
+.bubble.me{align-self:flex-end;background:var(--ink);color:var(--photo-white)}
+.help .chips{max-height:22vh;overflow-y:auto}
+.help .chip{font-size:16px}
+details.edits{margin:0 0 18px;font-size:13px;color:var(--pencil)}
+details.edits summary{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+details.edits ul{margin:6px 0 0;padding-left:18px}
+details.edits time{font-variant-numeric:tabular-nums}
+.pushnudge{background:var(--photo-white);padding:14px 14px 12px;margin:0 0 28px;box-shadow:0 6px 14px -6px rgba(47,29,20,.55);transform:rotate(-.6deg);border-left:4px solid var(--margin)}
+.pushnudge b{display:block;font-family:var(--font-hand);font-size:24px;line-height:1.1;margin-bottom:4px}
+.pushnudge span{display:block;font-size:14px;line-height:1.4;margin-bottom:12px}
+.toggles{list-style:none;margin:0 0 16px;padding:0}
+.toggles label{display:flex;gap:12px;align-items:center;padding:9px 0 7px;border-bottom:1px solid var(--rule);font-size:14px;line-height:1.3;cursor:pointer}
+.toggles input{width:22px;height:22px;flex:none;accent-color:var(--ink);margin:0}
+.steps{margin:0;padding-left:22px;font-size:14px;line-height:1.45}
+.steps li{margin-bottom:8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="daybar">
+    <div class="num" id="d-num"></div>
+    <div class="when"><div id="d-dow"></div><div id="d-mon"></div></div>
+    <div class="brand">
+      <b>KFS</b>
+      <span>ke facciamo stasera?</span>
+      <button class="who" id="who" type="button"></button>
+      <button class="helpbtn" id="help" type="button" aria-label="Aiuto">?</button>
+    </div>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+  <main id="view"></main>
+  <nav class="tabs" aria-label="Sezioni">
+    <button type="button" data-tab="agenda">Agenda</button>
+    <button type="button" data-tab="idee">Idee</button>
+    <button type="button" data-tab="proponi">Proponi</button>
+    <button type="button" data-tab="contest">Contest</button>
+    <button type="button" data-tab="io">Io</button>
+  </nav>
+  <section id="sheet" hidden></section>
+  <div id="modal" class="modal" hidden></div>
+  <div id="toast" role="status" hidden></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- piccoli attrezzi ---------- */
+function h(tag, props){
+  var el=document.createElement(tag), k, v;
+  if(props) for(k in props){
+    v=props[k];
+    if(v==null||v===false) continue;
+    if(k==="class") el.className=v;
+    else if(k==="text") el.textContent=v;
+    else if(k==="for") el.htmlFor=v;
+    else if(k.slice(0,2)==="on") el.addEventListener(k.slice(2),v);
+    else if(k.indexOf("-")>-1||k==="role"||k==="list"||k==="autocapitalize") el.setAttribute(k,v===true?"":v);
+    else { try{ el[k]=v; }catch(e){ el.setAttribute(k,v); } }
+  }
+  for(var i=2;i<arguments.length;i++) add(el,arguments[i]);
+  return el;
+}
+function add(el,c){
+  if(c==null||c===false) return;
+  if(Array.isArray(c)){ c.forEach(function(x){add(el,x);}); return; }
+  el.append(c.nodeType?c:document.createTextNode(String(c)));
+}
+var $=function(id){return document.getElementById(id);};
+var mem={};
+var store={
+  get:function(k){ try{ var v=localStorage.getItem(k); return v==null?(k in mem?mem[k]:null):v; }catch(e){ return k in mem?mem[k]:null; } },
+  set:function(k,v){ mem[k]=v; try{ localStorage.setItem(k,v); }catch(e){} }
+};
+var toastT;
+function toast(msg){ var t=$("toast"); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(function(){t.hidden=true;},3400); }
+function uid(){ return "u"+Math.random().toString(36).slice(2,10)+Date.now().toString(36); }
+function plural(n,one,many){ return n+" "+(n===1?one:many); }
+
+/* ---------- date ---------- */
+var H1=3600e3, D1=864e5;
+function pad(n){return (n<10?"0":"")+n;}
+function toISO(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function fromISO(s){ var p=String(s).split("-"); return new Date(+p[0],+p[1]-1,+p[2]); }
+function addDays(d,n){ var x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function isoPlus(iso,n){ return toISO(addDays(fromISO(iso),n)); }
+function toLocalInput(d){ return toISO(d)+"T"+pad(d.getHours())+":"+pad(d.getMinutes()); }
+function daysBetween(a,b){ var out=[], d=fromISO(a), end=fromISO(b), g=0; while(d<=end&&g++<120){ out.push(toISO(d)); d=addDays(d,1); } return out; }
+function fmt(d,o){ return new Intl.DateTimeFormat("it-IT",o).format(d); }
+function fmtDay(iso){ return fmt(fromISO(iso),{weekday:"short",day:"numeric",month:"short"}); }
+function fmtDayLong(iso){ return fmt(fromISO(iso),{weekday:"long",day:"numeric",month:"long"}); }
+function fmtDeadline(ms){ return fmt(new Date(ms),{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); }
+function monthKey(ms){ var d=new Date(ms); return d.getFullYear()+"-"+pad(d.getMonth()+1); }
+function monthLabel(key){ var p=key.split("-"); return fmt(new Date(+p[0],+p[1]-1,1),{month:"long",year:"numeric"}); }
+function shiftMonth(key,n){ var p=key.split("-"); var d=new Date(+p[0],+p[1]-1+n,1); return d.getFullYear()+"-"+pad(d.getMonth()+1); }
+function weekIdx(iso){ var p=String(iso).split("-"); return Math.floor((Date.UTC(+p[0],+p[1]-1,+p[2])/D1+3)/7); }
+function countdown(ms){
+  var s=Math.max(0,Math.floor((ms-Date.now())/1000));
+  var g=Math.floor(s/86400), hh=Math.floor(s%86400/3600), mm=Math.floor(s%3600/60), ss=s%60;
+  if(g>0) return g+"g "+pad(hh)+"h "+pad(mm)+"m";
+  return pad(hh)+":"+pad(mm)+":"+pad(ss);
+}
+function countdownShort(ms){
+  var s=Math.max(0,Math.floor((ms-Date.now())/1000)), g=Math.floor(s/86400), hh=Math.floor(s%86400/3600), mm=Math.floor(s%3600/60);
+  return g>0?(g+"g "+hh+"h"):(hh>0?(hh+"h "+mm+"m"):(mm+" minuti"));
+}
+
+/* ---------- regole: stato e punteggio ----------
+   Conta il giorno migliore: quello, dalla chiusura delle iscrizioni in poi, in cui più persone sono libere insieme.
+   ORGANIZZATORE
+   Realizzata        +50
+   Partecipanti      +4 a testa, fino a +40
+   Velocità          fino a +30, pieno se il minimo si raggiunge subito, zero se arriva allo scadere
+   Gradimento        fino a +20, dalla media dei voti di chi c'era (l'organizzatore non vota la sua)
+   Annullata         -20
+   Saltata           0  (confermata ma poi non fatta: lo dice l'organizzatore, oppure almeno due partecipanti)
+   PARTECIPANTE
+   Presenza          +10 per ogni attività realizzata a cui c'eri
+   Tra i primi       +5 se sei tra quelli che hanno fatto raggiungere il minimo
+*/
+var PTS={done:50, perHead:4, headCap:40, speed:30, rating:20, cancelled:-20, presence:10, early:5};
+var VOTE_DAYS=7, MIN_PEOPLE=3, RETRACT_MS=30*60e3;
+function evaluate(ev, now, override){
+  now=now||Date.now();
+  var avail=mergedAvail(ev), list=[], declined=[], id;
+  for(id in avail){
+    if(override && id===override.id) continue;
+    var a=avail[id]; if(!a) continue;
+    if(a.days && a.days.length) list.push({id:id,name:nameOf(id,a.name),days:a.days,at:a.at||0});
+    else if(a.no) declined.push({id:id,name:nameOf(id,a.name)});
+  }
+  if(override && override.days.length) list.push(override);
+  list.sort(function(x,y){return x.at-y.at;});
+  var days=daysBetween(ev.from,ev.to), firstOk=toISO(new Date(ev.deadline)), perDay={}, best=null;
+  var anyOk=days.some(function(d){return d>=firstOk;});
+  days.forEach(function(d){
+    var all=list.filter(function(p){return p.days.indexOf(d)>-1;});
+    var inn=all.slice(0,ev.max), ok=!anyOk||d>=firstOk;
+    perDay[d]={all:all,inn:inn,ok:ok};
+    if(ok&&(!best||inn.length>best.inn.length)) best={day:d,inn:inn,wait:all.slice(ev.max)};
+  });
+  var count=best?best.inn.length:0;
+  var closed=now>=ev.deadline, reached=count>=ev.min, full=count>=ev.max;
+  var today=toISO(new Date(now)), rate=mergedRate(ev), orgC=canon(ev.orgId), stars=[], zeros=0, inIds={};
+  if(best) best.inn.forEach(function(p){ inIds[p.id]=1; });
+  for(id in rate){ if(!inIds[id]) continue; if(rate[id]===0) zeros++; else if(rate[id]>=1&&rate[id]<=5&&id!==orgC) stars.push(+rate[id]); }
+  var avg=stars.length?stars.reduce(function(a,b){return a+b;},0)/stars.length:0;
+  var skipped=closed&&reached&&(rate[orgC]===0||(zeros>=2&&zeros>stars.length));
+  var status=closed?(reached?(skipped?"skipped":"confirmed"):"cancelled"):(full?"full":"open");
+  var realized=status==="confirmed", score=null;
+  if(closed){
+    if(!reached) score={total:PTS.cancelled,done:0,heads:0,speed:0,rating:0};
+    else if(skipped) score={total:0,done:0,heads:0,speed:0,rating:0};
+    else{
+      var t0=Math.max(ev.createdAt,ev.resetAt||0), tQ=Math.max(best.inn[ev.min-1].at,t0), win=Math.max(1,ev.deadline-t0);
+      var frac=Math.min(1,Math.max(0,(tQ-t0)/win));
+      var heads=Math.min(PTS.headCap,PTS.perHead*count), speed=Math.round(PTS.speed*(1-frac));
+      var rb=stars.length?Math.round((avg-1)/4*PTS.rating):0;
+      score={total:PTS.done+heads+speed+rb,done:PTS.done,heads:heads,speed:speed,rating:rb};
+    }
+  }
+  var dayPassed=closed&&reached&&best.day<=today;
+  var voteOpen=dayPassed&&today<=isoPlus(best.day,VOTE_DAYS);
+  return {status:status,closed:closed,reached:reached,realized:realized,skipped:skipped,best:count?best:null,count:count,perDay:perDay,people:list,declined:declined,score:score,
+          votes:stars.length,avg:avg,inIds:inIds,
+          happened:realized&&dayPassed, upcoming:realized&&best.day>=today, dayPassed:dayPassed, voteOpen:voteOpen,
+          final:closed&&(!reached||skipped||today>isoPlus(best.day,VOTE_DAYS))};
+}
+
+/* ---------- archivio: Firebase oppure prova locale ---------- */
+/* Più comitive nello stesso archivio. La prima usa le raccolte kfs_people, kfs_events…; le altre stanno sotto kfs_g/<comitiva>/.
+   La comitiva si riconosce dal link: ?g=<comitiva>&k=<parola d'ordine>. Un link con solo ?k= è della prima. */
+var Q={g:"",k:"",crea:""};
+try{ var SP=new URLSearchParams(location.search); Q={g:(SP.get("g")||"").replace(/[^\w-]/g,"").slice(0,40),k:SP.get("k")||"",crea:SP.get("crea")||""}; }catch(e){}
+var GID=Q.g==="main"?"":(Q.g?Q.g:(Q.k?"":(store.get("kfs_group")||"")));
+function gkey(k){ return GID?k+"_"+GID:k; }
+function baseUrl(){ return location.href.split(/[?#]/)[0]; }
+function groupLink(g,k){ var q=[]; if(g) q.push("g="+g); if(k) q.push("k="+encodeURIComponent(k)); return baseUrl()+(q.length?"?"+q.join("&"):""); }
+/* L'indirizzo completo (comitiva e parola d'ordine) resta nella barra: su iPhone «Aggiungi a schermata Home» apre l'app
+   proprio con quell'indirizzo, in una memoria tutta sua, e senza parola d'ordine si fermerebbe all'ingresso. */
+function fixUrl(k){
+  try{ if(!k||Q.crea||!history.replaceState) return; var u=groupLink(GID,k)+location.hash; if(u!==location.href) history.replaceState(history.state,"",u); }catch(e){}
+}
+fixUrl(Q.k||store.get(gkey("kfs_code"))||"");
+(function(){ try{ if(!window.isSecureContext||location.protocol==="file:") return; var l=document.createElement("link"); l.rel="manifest"; l.href="manifest.webmanifest"; document.head.appendChild(l); }catch(e){} })();
+function myGroups(){ try{ var l=JSON.parse(store.get("kfs_groups")||"[]"); return Array.isArray(l)?l:[]; }catch(e){ return []; } }
+function rememberGroup(name){
+  var all=myGroups(), prev=all.filter(function(x){ return x&&x.g===GID; })[0], l=all.filter(function(x){ return x&&x.g!==GID; });
+  l.unshift({g:GID,k:backend.code(),name:name||(prev&&prev.name)||""}); store.set("kfs_groups",JSON.stringify(l.slice(0,12))); store.set("kfs_group",GID);
+}
+function localBackend(){
+  var subs={e:[],i:[],p:[]}, data, my;
+  function load(){ try{ data=JSON.parse(store.get("kfs_demo4")||"null"); }catch(e){ data=null; } if(!data||!Array.isArray(data.events)){ data=seed(); save(); } }
+  function save(){ store.set("kfs_demo4",JSON.stringify(data)); }
+  function copy(x){ return JSON.parse(JSON.stringify(x)); }
+  function emit(k){ var v=k==="e"?data.events:(k==="i"?data.ideas:data.people); subs[k].forEach(function(cb){ cb(copy(v)); }); }
+  function find(arr,id){ return arr.filter(function(e){return e.id===id;})[0]; }
+  function onEv(id,fn){ var ev=find(data.events,id); if(ev){ fn(ev); save(); emit("e"); } return Promise.resolve(); }
+  return {
+    shared:false, canGoogle:false,
+    isSaved:function(){ return false; }, code:function(){ return ""; }, groupName:function(){ return Promise.resolve(""); },
+    init:function(){ my=store.get("kfs_uid"); if(!my){ my=uid(); store.set("kfs_uid",my); } load(); return Promise.resolve({uid:my,member:true}); },
+    subscribe:function(cb){ subs.e.push(cb); emit("e"); },
+    subscribePeople:function(cb){ subs.p.push(cb); emit("p"); },
+    subscribeIdeas:function(cb){ subs.i.push(cb); emit("i"); },
+    create:function(ev){ ev.id=uid(); ev.createdAt=Date.now(); ev.avail={}; ev.rate={}; ev.notes={}; data.events.unshift(ev); save(); emit("e"); return Promise.resolve(ev.id); },
+    setAvail:function(id,entry,keepAt){ return onEv(id,function(ev){ var old=(ev.avail||{})[my]; ev.avail=ev.avail||{};
+      if(!entry) delete ev.avail[my]; else { ev.avail[my]={name:entry.name,days:entry.days,at:keepAt&&old?old.at:Date.now(),up:Date.now()}; if(entry.no) ev.avail[my].no=true; } }); },
+    setRate:function(id,n){ return onEv(id,function(ev){ ev.rate=ev.rate||{}; if(n==null) delete ev.rate[my]; else ev.rate[my]=n; }); },
+    setInfo:function(id,info,desc){ return onEv(id,function(ev){ ev.info=Object.assign({},info,{editedAt:Date.now()}); ev.desc=desc; }); },
+    editEvent:function(id,patch,info,logEntry){ return onEv(id,function(ev){ for(var k in patch) ev[k]=patch[k]; ev.info=Object.assign({},info,{editedAt:Date.now()}); if(logEntry){ ev.edits=(ev.edits||[]).concat([logEntry]).slice(-20); } }); },
+    setNotes:function(id,list){ return onEv(id,function(ev){ ev.notes=ev.notes||{}; if(list.length) ev.notes[my]=list; else delete ev.notes[my]; }); },
+    remove:function(id){ data.events=data.events.filter(function(e){return e.id!==id;}); save(); emit("e"); return Promise.resolve(); },
+    addIdea:function(x){ x.id=uid(); x.createdAt=Date.now(); x.votes={}; x.votes[my]=true; data.ideas.unshift(x); save(); emit("i"); return Promise.resolve(x.id); },
+    voteIdea:function(id,on){ var x=find(data.ideas,id); if(x){ x.votes=x.votes||{}; if(on) x.votes[my]=true; else delete x.votes[my]; save(); emit("i"); } return Promise.resolve(); },
+    removeIdea:function(id){ data.ideas=data.ideas.filter(function(e){return e.id!==id;}); save(); emit("i"); return Promise.resolve(); },
+    listMemories:function(evId){ return Promise.resolve(copy(data.mems.filter(function(m){return m.eventId===evId;}))); },
+    addMemory:function(m){ m.id=uid(); m.createdAt=Date.now(); data.mems.push(m); save(); return Promise.resolve(m.id); },
+    removeMemory:function(id){ data.mems=data.mems.filter(function(m){return m.id!==id;}); save(); return Promise.resolve(); },
+    saveProfile:function(name,badgeKeys,as){ var p=data.people[my]||(data.people[my]={badges:{}}); p.name=name; p.seen=Date.now(); if(as) p.as=as; p.badges=p.badges||{}; (badgeKeys||[]).forEach(function(k){p.badges[k]=true;}); save(); emit("p"); return Promise.resolve(); }
+  };
+}
+function firebaseBackend(cfg){
+  var base="https://www.gstatic.com/firebasejs/10.12.2/", fs, A, db, auth, my, profile=null, app;
+  function ms(v){ return v&&typeof v.toMillis==="function"?v.toMillis():(typeof v==="number"?v:Date.now()); }
+  function docs(snap,fn){ var out=[]; snap.forEach(function(d){ var x=d.data({serverTimestamps:"estimate"}); x.id=d.id; x.createdAt=ms(x.createdAt); if(fn) fn(x); out.push(x); }); return out; }
+  function normEv(x){ var a=x.avail||{}, k; for(k in a) if(a[k]) a[k].at=ms(a[k].at); if(x.info&&x.info.editedAt) x.info.editedAt=ms(x.info.editedAt); }
+  function col(n){ return GID?fs.collection(db,"kfs_g",GID,n):fs.collection(db,"kfs_"+n); }
+  function dc(n,id){ return GID?fs.doc(db,"kfs_g",GID,n,id):fs.doc(db,"kfs_"+n,id); }
+  function ev(id){ return dc("events",id); }
+  /* notifiche: il telefono si registra presso Firebase Cloud Messaging; il codice del dispositivo e le preferenze
+     vanno in kfs_push/<accesso>_<comitiva>, che legge solo il proprietario. Le spedisce il motore su GitHub. */
+  function ready(reg){
+    if(reg.active) return reg;
+    var w=reg.installing||reg.waiting;
+    return new Promise(function(res){ if(!w) return res(reg); w.addEventListener("statechange",function(){ if(w.state==="activated") res(reg); }); setTimeout(function(){ res(reg); },8000); });
+  }
+  function pushRef(){ return fs.doc(db,"kfs_push",my+"_"+(GID||"main")); }
+  function savePush(tok,prefs){
+    var ua=(isIOS()?"ios":(/Android/.test(navigator.userAgent)?"android":"web"))+(isStandalone()?"-home":"");
+    return fs.setDoc(pushRef(),{uid:my,g:GID||"main",token:tok||"",prefs:prefs,at:fs.serverTimestamp(),ua:ua});
+  }
+  function token(){
+    return navigator.serviceWorker.register("sw.js",{scope:"./"}).then(ready).then(function(reg){
+      return import(base+"firebase-messaging.js").then(function(M){ return M.getToken(M.getMessaging(app),{serviceWorkerRegistration:reg}); });
+    });
+  }
+  var push={
+    supported:function(){ return !!window.isSecureContext&&location.protocol!=="file:"&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window; },
+    enable:function(prefs){ return token().then(function(t){ if(!t) throw {code:"nessun-codice"}; store.set(gkey("kfs_ptok"),t); store.set(gkey("kfs_ptat"),String(Date.now())); return savePush(t,prefs); }); },
+    /* a ogni apertura: se il codice del telefono è cambiato, o è passata una settimana, lo riscrivo */
+    refresh:function(prefs){
+      return token().then(function(t){
+        var old=store.get(gkey("kfs_ptok"))||"", last=+store.get(gkey("kfs_ptat"))||0;
+        if(!t||(t===old&&Date.now()-last<7*D1)) return;
+        store.set(gkey("kfs_ptok"),t); store.set(gkey("kfs_ptat"),String(Date.now())); return savePush(t,prefs);
+      });
+    },
+    setPrefs:function(prefs,on){ return savePush(on?(store.get(gkey("kfs_ptok"))||""):"",prefs); },
+    test:function(){ return navigator.serviceWorker.getRegistration("./").then(function(reg){ if(!reg) throw {code:"nessun-service-worker"}; return reg.showNotification("KFS · prova",{body:"Così ti arriveranno gli avvisi. Toccala per aprire l'agenda.",icon:"icon-192.png",badge:"badge-96.png",tag:"prova",data:{link:location.href.split("#")[0]}}); }); }
+  };
+  return {
+    shared:true, canGoogle:true, push:push,
+    isSaved:function(){ return !!(auth&&auth.currentUser&&!auth.currentUser.isAnonymous); },
+    code:function(){ return (profile&&profile.code)||store.get(gkey("kfs_code"))||""; },
+    groupName:function(){
+      if(!GID) return Promise.resolve("");
+      return fs.getDoc(fs.doc(db,"kfs_g",GID,"meta","info")).then(function(s){ return s.exists()?(s.data().name||""):""; },function(){ return ""; });
+    },
+    /* crea la comitiva, mi iscrive e le dà un nome; serve il codice fondatore */
+    createGroup:function(name,code,maker,myName){
+      var ref=fs.doc(fs.collection(db,"kfs_g")), gid=ref.id;
+      return fs.setDoc(ref,{maker:maker,code:code,createdBy:my,createdAt:fs.serverTimestamp()})
+        .then(function(){ return fs.setDoc(fs.doc(db,"kfs_g",gid,"people",my),{name:myName||"",code:code,seen:fs.serverTimestamp(),badges:{}}); })
+        .then(function(){ return fs.setDoc(fs.doc(db,"kfs_g",gid,"meta","info"),{name:name}); })
+        .then(function(){ return gid; });
+    },
+    init:function(){
+      return Promise.all([import(base+"firebase-app.js"),import(base+"firebase-auth.js"),import(base+"firebase-firestore.js")]).then(function(m){
+        app=m[0].initializeApp(cfg); A=m[1]; fs=m[2]; auth=A.getAuth(app);
+        try{ db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache()}); }catch(e){ db=fs.getFirestore(app); }
+        return new Promise(function(res,rej){
+          var done=false;
+          A.onAuthStateChanged(auth,function(u){ if(done) return; if(u){ done=true; res(u); } else A.signInAnonymously(auth).catch(rej); },rej);
+        });
+      }).then(function(u){
+        my=u.uid;
+        return fs.getDoc(dc("people",my)).then(function(s){ if(s.exists()){ profile=s.data(); return {uid:my,member:true}; } return {uid:my,member:false}; },
+          function(){ return {uid:my,member:false}; });
+      });
+    },
+    join:function(code,name){
+      profile={name:name||"",code:code,badges:{}};
+      return fs.setDoc(dc("people",my),{name:name||"",code:code,seen:fs.serverTimestamp(),badges:{}}).catch(function(e){ profile=null; throw e; });
+    },
+    linkGoogle:function(){
+      var prov=new A.GoogleAuthProvider();
+      return A.linkWithPopup(auth.currentUser,prov).then(function(){ return {switched:false}; },function(e){
+        if(e&&e.code==="auth/credential-already-in-use"){ var cred=A.GoogleAuthProvider.credentialFromError(e); if(cred) return A.signInWithCredential(auth,cred).then(function(){ return {switched:true}; }); }
+        throw e;
+      });
+    },
+    subscribe:function(cb,onErr){ fs.onSnapshot(fs.query(col("events"),fs.orderBy("createdAt","desc"),fs.limit(100)),function(s){ cb(docs(s,normEv)); },onErr); },
+    subscribeIdeas:function(cb){ fs.onSnapshot(fs.query(col("ideas"),fs.orderBy("createdAt","desc"),fs.limit(60)),function(s){ cb(docs(s)); },function(){}); },
+    subscribePeople:function(cb){ fs.onSnapshot(fs.query(col("people"),fs.limit(300)),function(s){
+      var out={}; s.forEach(function(d){ var x=d.data({serverTimestamps:"estimate"}); out[d.id]={name:x.name||"",seen:ms(x.seen),badges:x.badges||{},as:typeof x.as==="string"?x.as:""}; }); cb(out); },function(){}); },
+    create:function(e){ e.createdAt=fs.serverTimestamp(); e.avail={}; e.rate={}; e.notes={}; return fs.addDoc(col("events"),e).then(function(r){return r.id;}); },
+    setAvail:function(id,entry,keepAt){
+      var p={}, k="avail."+my;
+      if(!entry) p[k]=fs.deleteField();
+      else if(keepAt){ p[k+".days"]=entry.days; p[k+".name"]=entry.name; p[k+".up"]=Date.now(); }
+      else { p[k]={name:entry.name,days:entry.days,at:fs.serverTimestamp(),up:Date.now()}; if(entry.no) p[k].no=true; }
+      return fs.updateDoc(ev(id),p);
+    },
+    setRate:function(id,n){ var p={}; p["rate."+my]=n==null?fs.deleteField():n; return fs.updateDoc(ev(id),p); },
+    setInfo:function(id,info,desc){ var i=Object.assign({},info); i.editedAt=fs.serverTimestamp(); return fs.updateDoc(ev(id),{info:i,desc:desc}); },
+    editEvent:function(id,patch,info,logEntry){
+      var p=Object.assign({},patch), i=Object.assign({},info); i.editedAt=fs.serverTimestamp(); p.info=i;
+      if(logEntry) p.edits=fs.arrayUnion(logEntry);
+      return fs.updateDoc(ev(id),p);
+    },
+    setNotes:function(id,list){ var p={}; p["notes."+my]=list.length?list:fs.deleteField(); return fs.updateDoc(ev(id),p); },
+    remove:function(id){ return fs.deleteDoc(ev(id)); },
+    addIdea:function(x){ x.createdAt=fs.serverTimestamp(); x.votes={}; x.votes[my]=true; return fs.addDoc(col("ideas"),x).then(function(r){return r.id;}); },
+    voteIdea:function(id,on){ var p={}; p["votes."+my]=on?true:fs.deleteField(); return fs.updateDoc(dc("ideas",id),p); },
+    removeIdea:function(id){ return fs.deleteDoc(dc("ideas",id)); },
+    listMemories:function(evId){ return fs.getDocs(fs.query(col("memories"),fs.where("eventId","==",evId))).then(function(s){ return docs(s); }); },
+    addMemory:function(m){ m.createdAt=fs.serverTimestamp(); return fs.addDoc(col("memories"),m).then(function(r){return r.id;}); },
+    removeMemory:function(id){ return fs.deleteDoc(dc("memories",id)); },
+    saveProfile:function(name,badgeKeys,as){ var p={name:name,seen:fs.serverTimestamp()}; if(as) p.as=as; (badgeKeys||[]).forEach(function(k){ p["badges."+k]=true; }); return fs.updateDoc(dc("people",my),p); }
+  };
+}
+
+/* ---------- esempi per la modalità prova ---------- */
+function svgPhoto(sky,ground,sun){
+  var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="'+sky+'"/><circle cx="285" cy="130" r="62" fill="'+sun+'"/><path d="M0 290 Q110 190 215 270 T400 235 V400 H0Z" fill="'+ground+'"/><path d="M0 335 Q150 265 400 330 V400 H0Z" fill="#00000033"/></svg>';
+  return "data:image/svg+xml,"+encodeURIComponent(s);
+}
+function seed(){
+  var now=Date.now(), today=new Date(), people={};
+  function iso(n){ return toISO(addDays(today,n)); }
+  function who(names,days,t0,step){ var o={}; names.forEach(function(n,i){ o["demo_"+n]={name:n,days:days[i%days.length],at:t0+i*step}; }); return o; }
+  ["Sara","Luca","Giulia","Dario","Marco","Elena"].forEach(function(n){ people["demo_"+n]={name:n,seen:now,badges:{}}; });
+  var a1=who(["Sara","Luca","Giulia","Dario"],[[iso(4),iso(5)],[iso(5)],[iso(5),iso(6)],[iso(5),iso(8)]],now-19*H1,3*H1);
+  a1.demo_Marco={name:"Marco",days:[],no:true,at:now-6*H1};
+  return {
+    events:[
+    {id:"demo1",demo:true,title:"Pizzata da Gino",desc:"Forno a legna, tavolata unica. Si prenota solo se siamo almeno in sei.",photo:svgPhoto("#d98b4a","#7a3b22","#f4d58a"),
+     from:iso(2),to:iso(9),deadline:now+26*H1,min:6,max:12,fee:"",paypal:"",info:{place:"Pizzeria Da Gino, via Roma 12",meet:"Davanti alla pizzeria",meetTime:"20:15",start:"20:30",end:"23:00",cost:25,costNote:"pizza, bibita e dolce",bring:"",pin:"Prenoto a nome Sara: puntuali, il tavolo è alle 20:30."},orgId:"demo_Sara",orgName:"Sara",createdAt:now-20*H1,avail:a1,rate:{},
+     notes:{demo_Luca:[{name:"Luca",text:"Io porto il tiramisù, voi portate la fame.",at:now-10*H1}],demo_Giulia:[{name:"Giulia",text:"Venerdì arrivo dopo le 21, tenetemi un posto.",at:now-4*H1}]}},
+    {id:"demo4",demo:true,title:"Cinema all'aperto",desc:"Proiezione in cortile, ognuno porta una sedia e qualcosa da sgranocchiare.",photo:svgPhoto("#2f3e5c","#141b2c","#f1e3c4"),
+     from:iso(1),to:iso(4),deadline:now-1*D1,min:4,max:10,fee:"",paypal:"",info:{place:"Cortile di casa di Giulia, via dei Mille 8",meet:"",meetTime:"",start:"21:00",end:"23:30",cost:0,costNote:"",bring:"Una sedia e qualcosa da sgranocchiare",pin:""},orgId:"demo_Giulia",orgName:"Giulia",createdAt:now-4*D1,rate:{},notes:{},
+     avail:who(["Giulia","Sara","Dario","Elena","Luca"],[[iso(3)],[iso(3),iso(4)],[iso(3)],[iso(2),iso(3)],[iso(3)]],now-4*D1+H1,4*H1)},
+    {id:"demo2",demo:true,title:"Kart sotto le luci",desc:"Due manche da dieci minuti sulla pista coperta, poi panino.",photo:svgPhoto("#3e5a7a","#1f2a44","#e9e2c8"),
+     from:iso(-6),to:iso(-2),deadline:now-8*D1,min:4,max:8,fee:"",paypal:"",info:{place:"Kartodromo coperto, zona industriale",meet:"Parcheggio del kartodromo",meetTime:"19:30",start:"20:00",end:"22:00",cost:30,costNote:"due manche e panino",bring:"",pin:""},orgId:"demo_Luca",orgName:"Luca",createdAt:now-12*D1,notes:{},
+     avail:who(["Luca","Elena","Marco","Sara","Giulia","Dario"],[[iso(-3)],[iso(-3),iso(-2)],[iso(-3)],[iso(-3)],[iso(-4),iso(-3)],[iso(-3)]],now-12*D1+2*H1,5*H1),
+     rate:{demo_Elena:5,demo_Marco:4,demo_Sara:5}},
+    {id:"demo3",demo:true,title:"Alba in spiaggia",desc:"Sveglia alle cinque, caffè nel thermos, bagno per i coraggiosi.",photo:svgPhoto("#e6b9a1","#b9825f","#fbe9c2"),
+     from:iso(-9),to:iso(-5),deadline:now-10*D1,min:5,max:10,fee:"",paypal:"",orgId:"demo_Elena",orgName:"Elena",createdAt:now-13*D1,rate:{},notes:{},
+     avail:who(["Elena","Marco"],[[iso(-7)],[iso(-6)]],now-12*D1,D1)}
+    ],
+    ideas:[
+      {id:"idea1",text:"Serata giochi da tavolo",byId:"demo_Dario",byName:"Dario",createdAt:now-2*D1,votes:{demo_Sara:true,demo_Luca:true,demo_Elena:true}},
+      {id:"idea2",text:"Giro in bici sul lungomare con colazione",byId:"demo_Elena",byName:"Elena",createdAt:now-5*D1,votes:{demo_Giulia:true}}
+    ],
+    mems:[], people:people
+  };
+}
+
+/* ---------- stato ---------- */
+var backend=FIREBASE_CONFIG?firebaseBackend(FIREBASE_CONFIG):localBackend();
+var me={id:null,name:store.get("kfs_name")||""};
+var groupTitle="";
+var events=[], ideas=[], people={}, loaded=false, tab="agenda", openId=null, inHistory=false, draft=null, contestMonth=monthKey(Date.now()), form={}, armedDelete=false;
+var noteDraft="", ideaDraft="", memState={id:null,list:null}, badgeSaving=false;
+var seen={}; try{ (JSON.parse(store.get("kfs_seen")||"[]")||[]).forEach(function(i){seen[i]=1;}); }catch(e){}
+function markSeen(id){ if(!seen[id]){ seen[id]=1; store.set("kfs_seen",JSON.stringify(Object.keys(seen).slice(-300))); } }
+/* messaggi letti: per ogni proposta ricordo fino a quando ho letto */
+var readAt={}; try{ readAt=JSON.parse(store.get("kfs_read")||"{}")||{}; }catch(e){ readAt={}; }
+function markRead(id){ readAt[id]=Date.now(); store.set("kfs_read",JSON.stringify(readAt)); }
+function unread(ev){
+  var last=readAt[ev.id]||0, n=0, k;
+  for(k in (ev.notes||{})) if(!isMe(k)&&Array.isArray(ev.notes[k])) ev.notes[k].forEach(function(x){ if(x&&x.at>last) n++; });
+  if(!isMe(ev.orgId)&&ev.info&&ev.info.editedAt>last) n++;
+  return n;
+}
+/* scheda: luogo, orari, costo */
+function hasInfo(ev){ return !!(ev.info&&ev.info.place&&ev.info.start); }
+function euro(n){ return String(n).replace(".",",")+" €"; }
+function costText(i){ return (i.cost>0?euro(i.cost)+" a testa":"Gratis")+(i.costNote?" · "+i.costNote:""); }
+function timeText(i){ return i.start+(i.end?" → "+i.end:""); }
+function mapsHref(i){ return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(i.place); }
+function validateInfo(st){
+  var place=(st.place||"").trim(), T=/^\d\d:\d\d$/, raw=String(st.cost==null?"":st.cost).trim();
+  var cost=parseFloat(raw.replace(",",".").replace(/[^\d.]/g,""));
+  if(place.length<3) return {error:"Scrivi il luogo con l'indirizzo: serve a tutti per arrivarci."};
+  if(!T.test(st.start||"")) return {error:"Indica a che ora si comincia."};
+  if(!T.test(st.end||"")) return {error:"Indica a che ora si finisce, anche a spanne."};
+  if(raw===""||!(cost>=0)||cost>9999) return {error:"Indica il costo a testa in euro. Se è gratis scrivi 0."};
+  return {info:{place:place.slice(0,100),meet:(st.meet||"").trim().slice(0,100),meetTime:T.test(st.meetTime||"")?st.meetTime:"",start:st.start,end:st.end,
+    cost:Math.round(cost*100)/100,costNote:(st.costNote||"").trim().slice(0,80),bring:(st.bring||"").trim().slice(0,150),pin:(st.pin||"").trim().slice(0,200)}};
+}
+
+/* La stessa persona può entrare da più browser (WhatsApp, Safari, schermata Home): ogni accesso ha un suo codice.
+   Quando qualcuno conferma "sono sempre io", il suo profilo punta a quello principale (campo "as") e da lì in poi
+   tutta l'app ragiona per persona, non per accesso. */
+function canon(id){
+  var path=[id], cur=id;
+  for(var n=0;n<6;n++){ var p=people[cur]; if(!p||!p.as||!people[p.as]) return cur; cur=p.as; var i=path.indexOf(cur); if(i>-1) return path.slice(i).sort()[0]; path.push(cur); }
+  return cur;
+}
+function myCid(){ return me.id?canon(me.id):null; }
+function isMe(id){ return !!me.id&&canon(id)===myCid(); }
+function seenOf(id){ return (people[id]&&people[id].seen)||0; }
+function nameOf(id,fallback){ var c=canon(id); if(c===myCid()&&me.name) return me.name; var p=people[c], q=people[id]; return (p&&p.name)||(q&&q.name)||fallback||"?"; }
+/* disponibilità per persona: tra più accessi vale la risposta più recente; l'ora della prima iscrizione resta la più vecchia */
+function mergedAvail(ev){
+  var out={}, a=ev.avail||{}, id;
+  for(id in a){
+    var e=a[id]; if(!e) continue;
+    var c=canon(id), days=e.days||[], up=e.up||e.at||0, first=days.length?(e.at||0):null, cur=out[c];
+    if(!cur) out[c]={name:e.name,days:days,no:!!e.no,at:e.at||0,up:up,first:first};
+    else { if(first!=null&&(cur.first==null||first<cur.first)) cur.first=first; if(up>cur.up){ cur.name=e.name; cur.days=days; cur.no=!!e.no; cur.at=e.at||0; cur.up=up; } }
+  }
+  for(id in out) if(out[id].days.length&&out[id].first!=null&&out[id].first<out[id].at) out[id].at=out[id].first;
+  return out;
+}
+function mergedRate(ev){
+  var out={}, when={}, r=ev.rate||{}, id;
+  for(id in r){ var c=canon(id), s=seenOf(id); if(!(c in out)||s>=when[c]){ out[c]=r[id]; when[c]=s; } }
+  return out;
+}
+function myBadges(){ var out={}, id, k; for(id in people) if(isMe(id)) for(k in (people[id].badges||{})) out[k]=true; return out; }
+function saveError(e){
+  var c=(e&&e.code)||"";
+  if(c==="permission-denied") return "L'archivio ha rifiutato il salvataggio. Chiudi KFS, riaprila dal link di invito e riprova. Se succede ancora, controlla che data e ora del telefono siano impostate in automatico.";
+  if(c==="unavailable"||(typeof navigator!=="undefined"&&navigator.onLine===false)) return "Sembra che manchi la connessione. Riprova tra poco.";
+  return "Non sono riuscito a salvare"+(c?" (errore: "+c+")":"")+". Riprova.";
+}
+function setHeader(){
+  var d=new Date();
+  $("d-num").textContent=d.getDate();
+  $("d-dow").textContent=fmt(d,{weekday:"long"});
+  $("d-mon").textContent=fmt(d,{month:"long",year:"numeric"});
+  $("who").textContent=(groupTitle?groupTitle+" · ":"")+(me.name?("sono "+me.name):"chi sei?");
+}
+function byId(id){ return events.filter(function(e){return e.id===id;})[0]; }
+function photoSrc(p){ return (typeof p==="string" && p.indexOf("data:image/")===0)?p:svgPhoto("#b9ad8f","#6b6558","#ece2c6"); }
+function myAnswer(ev){ var m=me.id?mergedAvail(ev)[myCid()]:null; return m&&(m.days.length||m.no)?m:null; }
+function waitsForMe(ev){ return ev.deadline>Date.now() && !myAnswer(ev); }
+function appLink(ev){ return groupLink(GID,backend.code())+(ev?"#e-"+ev.id:""); }
+function wa(text){ return "https://wa.me/?text="+encodeURIComponent(text); }
+function orgName(ev){ return nameOf(ev.orgId,ev.orgName); }
+
+/* ---------- chi è nel gruppo, statistiche, timbri, serie ---------- */
+function analyze(){
+  var now=Date.now(), U={}, weeks={}, months={}, k;
+  function u(id,name){ id=canon(id); var x=U[id]||(U[id]={id:id,name:nameOf(id,name),pres:0,first:0,fast:0,orgDone:0,orgFull:0,orgPts:0,ideas:0,notes:0,wins:0}); return x; }
+  events.forEach(function(ev){
+    u(ev.orgId,ev.orgName);
+    var r=evaluate(ev,now);
+    r.people.forEach(function(p){ var x=u(p.id,p.name); if(p.at-ev.createdAt<=H1) x.fast++; });
+    if(r.people.length) u(r.people[0].id).first++;
+    var notes=ev.notes||{}; for(k in notes) if(Array.isArray(notes[k])) u(k).notes+=notes[k].length;
+    if(r.closed){
+      var o=u(ev.orgId); o.orgPts+=r.score.total;
+      var mk=monthKey(ev.deadline); months[mk]=months[mk]||{}; var oc=canon(ev.orgId); months[mk][oc]=(months[mk][oc]||0)+r.score.total;
+      if(r.realized){
+        o.orgDone++; if(r.count>=ev.max) o.orgFull++;
+        r.best.inn.forEach(function(p){ u(p.id).pres++; });
+        if(ev.ideaById) u(ev.ideaById,ev.ideaByName).ideas++;
+        weeks[weekIdx(r.best.day)]=1;
+      }
+    }
+  });
+  var cur=monthKey(now), mk2;
+  for(mk2 in months) if(mk2<cur){ var top=null; for(k in months[mk2]) if(!top||months[mk2][k]>months[mk2][top]) top=k; if(top&&months[mk2][top]>0) u(top).wins++; }
+  var w=weekIdx(toISO(new Date())), atRisk=!weeks[w], streak=0, i=atRisk?w-1:w;
+  while(weeks[i]){ streak++; i--; }
+  return {U:U,streak:streak,atRisk:atRisk&&streak>0};
+}
+/* chi è attivo nel gruppo: registro dei profili, visti negli ultimi 45 giorni */
+function activeMembers(){
+  var out={}, lim=Date.now()-45*D1, id;
+  for(id in people){ var c=canon(id); if(people[id]&&(people[id].seen||0)>=lim&&nameOf(c)!=="?") out[c]=nameOf(c); }
+  return out;
+}
+var BADGES=[
+  {k:"first", n:3, name:"Rompighiaccio", how:"Rispondi per primo a 3 proposte"},
+  {k:"fast",  n:3, name:"Fulmine", how:"Rispondi entro un'ora a 3 proposte"},
+  {k:"pres",  n:5, name:"Presenza fissa", how:"Partecipa a 5 attività realizzate"},
+  {k:"orgDone",n:3,name:"Motore del gruppo", how:"Porta a termine 3 tue proposte"},
+  {k:"orgFull",n:1,name:"Tutto esaurito", how:"Riempi tutti i posti di una tua proposta"},
+  {k:"ideas", n:1, name:"Idea giusta", how:"Una tua idea diventa un'attività realizzata"},
+  {k:"notes", n:10,name:"Penna facile", how:"Lascia 10 bigliettini"},
+  {k:"wins",  n:1, name:"Campione del mese", how:"Vinci un contest mensile"}
+];
+/* i timbri conquistati si salvano nel profilo: restano anche quando le attività vecchie escono dall'agenda */
+function syncBadges(){
+  if(!loaded||!me.id||!me.name||badgeSaving||!people[me.id]) return;
+  var s=analyze().U[myCid()]; if(!s) return;
+  var have=myBadges(), fresh=BADGES.filter(function(b){ return (s[b.k]||0)>=b.n&&!have[b.k]; });
+  if(!fresh.length) return;
+  badgeSaving=true;
+  backend.saveProfile(me.name,fresh.map(function(b){return b.k;})).then(function(){ toast("Nuovo timbro: "+fresh[0].name+"!"); },function(){}).then(function(){ setTimeout(function(){badgeSaving=false;},4000); });
+}
+
+/* ---------- polaroid ---------- */
+function stampFor(ev,r){
+  if(r.status==="confirmed") return h("span",{class:"stamp ok",text:r.happened&&!r.upcoming?"Fatta":"Si fa"});
+  if(r.status==="skipped") return h("span",{class:"stamp no",text:"Saltata"});
+  if(r.status==="cancelled") return h("span",{class:"stamp no",text:"Annullata"});
+  if(r.status==="full") return h("span",{class:"stamp ok",text:"Al completo"});
+  if(!hasInfo(ev)) return h("span",{class:"stamp no",text:"Da completare"});
+  var miss=ev.min-r.count;
+  if(r.count>0&&miss>0&&miss<=2) return h("span",{class:"stamp no",text:miss===1?"Ne manca 1":"Ne mancano 2"});
+  if(ev.deadline-Date.now()<6*H1) return h("span",{class:"stamp no",text:"Ultime ore"});
+  return null;
+}
+function tally(ev,r){
+  var dots=h("span",{class:"dots","aria-hidden":"true"});
+  var n=Math.min(ev.max,24);
+  for(var i=0;i<n;i++) dots.append(h("span",{class:"dot"+(i<ev.min?" min":"")+(i<r.count?" on":"")}));
+  return h("div",{class:"tally"},dots,h("span",{text:r.count+" su "+ev.min+" minimo, "+ev.max+" posti"}));
+}
+function noteCount(ev){ var n=0,k; for(k in (ev.notes||{})) if(Array.isArray(ev.notes[k])) n+=ev.notes[k].length; return n; }
+function polaroid(ev,asButton,r){
+  r=r||evaluate(ev); var nNotes=noteCount(ev), tag=null, nu=asButton?unread(ev):0, I=ev.info;
+  if(asButton&&!r.closed&&waitsForMe(ev)) tag=h("span",{class:"clip",text:"Aspetta te"});
+  else if(nu) tag=h("span",{class:"clip",text:nu===1?"1 novità":nu+" novità"});
+  else if(asButton&&!seen[ev.id]&&!isMe(ev.orgId)) tag=h("span",{class:"clip new",text:"Nuova"});
+  else if(asButton&&r.voteOpen&&r.inIds[myCid()]&&mergedRate(ev)[myCid()]==null&&!isMe(ev.orgId)) tag=h("span",{class:"clip new",text:"Dai un voto"});
+  return h(asButton?"button":"div",{class:"polaroid",type:asButton?"button":null,onclick:asButton?function(){openEvent(ev.id);}:null},
+    tag,
+    h("div",{class:"shot"},h("img",{src:photoSrc(ev.photo),alt:"",loading:"lazy"}),stampFor(ev,r),ev.demo?h("span",{class:"stamp demo",text:"Esempio"}):null),
+    h("div",{class:"cap",text:ev.title}),
+    h("div",{class:"meta"},
+      h("span",{text:"di "+orgName(ev)}),
+      hasInfo(ev)?h("span",{text:I.place.split(",")[0]+" · ore "+I.start+" · "+(I.cost>0?euro(I.cost):"gratis")}):null,
+      r.closed?null:h("span",{text:ev.from===ev.to?fmtDayLong(ev.from):fmtDay(ev.from)+" → "+fmtDay(ev.to)}),
+      r.closed?h("span",{text:r.best&&r.reached?fmtDayLong(r.best.day):"chiusa il "+fmtDay(toISO(new Date(ev.deadline)))})
+              :h("span",{class:"timer","data-deadline":ev.deadline,text:"chiude tra "+countdown(ev.deadline)}),
+      nNotes?h("span",{class:nu&&tag&&tag.textContent==="Aspetta te"?"timer":"",text:plural(nNotes,"messaggio","messaggi")+(nu&&tag&&tag.textContent==="Aspetta te"?" ("+nu+" da leggere)":"")}):null,
+      r.votes?h("span",{text:"voto "+r.avg.toFixed(1).replace(".",",")+" su 5"}):null
+    ),
+    tally(ev,r)
+  );
+}
+
+/* ---------- viste ---------- */
+function tabState(){
+  var waiting=events.filter(function(e){ return waitsForMe(e)||(e.id!==openId&&unread(e)>0); }).length;
+  document.querySelectorAll(".tabs button").forEach(function(b){
+    if(b.dataset.tab===tab) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
+    if(b.dataset.tab==="agenda"){ var old=b.querySelector(".count"); if(old) old.remove(); if(waiting) b.append(h("span",{class:"count",text:waiting,"aria-label":waiting+" proposte con risposte o novità in sospeso"})); }
+  });
+}
+function render(keepScroll){
+  var v=$("view"), st=v.scrollTop; v.textContent=""; tabState();
+  if(tab==="agenda") renderAgenda(v);
+  else if(tab==="idee") renderIdeas(v);
+  else if(tab==="proponi") renderForm(v);
+  else if(tab==="contest") renderContest(v);
+  else renderMe(v);
+  if(keepScroll) v.scrollTop=st;
+  if(openId) renderSheet();
+}
+/* arrivano dati nuovi dagli altri: aggiorno senza spostare la pagina e senza togliere la tastiera a chi scrive */
+function refresh(){
+  var a=document.activeElement, fid=a&&a.id, pos=fid&&a.selectionStart;
+  if(openId){ tabState(); renderSheet(); }
+  else if(tab==="proponi"){ tabState(); return; }
+  else render(true);
+  if(fid==="n-text"||fid==="i-text"){ var el=$(fid); if(el){ el.focus(); try{ el.setSelectionRange(pos,pos); }catch(e){} } }
+  syncBadges();
+}
+function go(t){ tab=t; if(openId){ closeSheet(); return; } render(); $("view").scrollTop=0; }
+
+function renderAgenda(v){
+  if(!loaded){ v.append(h("p",{class:"note",text:"Sfoglio l'agenda…"})); return; }
+  var now=Date.now(), open=[], soon=[], past=[];
+  events.forEach(function(e){
+    var r=evaluate(e,now);
+    if(!r.closed) open.push({e:e,r:r}); else if(r.upcoming) soon.push({e:e,r:r}); else past.push({e:e,r:r});
+  });
+  open.sort(function(a,b){ return (waitsForMe(b.e)-waitsForMe(a.e))||(a.e.deadline-b.e.deadline); });
+  soon.sort(function(a,b){return a.r.best.day<b.r.best.day?-1:1;});
+  past.sort(function(a,b){return b.e.deadline-a.e.deadline;});
+  var A=analyze(), waiting=open.filter(function(x){return waitsForMe(x.e);}).length;
+  function wall(arr){ return h("div",{class:"wall"},arr.map(function(x){return polaroid(x.e,true,x.r);})); }
+
+  pushNudge(v);
+  if(A.streak>0) v.append(h("p",{class:"streak"+(A.atRisk?" risk":"")},
+    h("b",{text:plural(A.streak,"settimana","settimane")+" di fila"}),
+    A.atRisk?" con un'attività. Questa settimana ancora niente: la serie è a rischio.":" con almeno un'attività del gruppo."));
+  v.append(h("h2",null,h("small",{text:"Iscrizioni aperte"}),open.length?(waiting?(waiting===1?"Una proposta aspetta te":waiting+" proposte aspettano te"):"Cosa bolle in pentola"):"Pagina bianca"));
+  if(!open.length){
+    v.append(h("p",{class:"note",text:"Nessuna proposta in corso. Tocca a te, oppure pesca dal barattolo delle idee."}));
+    v.append(h("div",{class:"row",style:"margin-bottom:56px"},
+      h("button",{class:"btn primary",type:"button",onclick:function(){go("proponi");}},"Proponi un'attività"),
+      h("button",{class:"btn",type:"button",onclick:function(){go("idee");}},"Guarda le idee")));
+  } else {
+    if(backend.shared) v.append(h("a",{class:"btn quiet",style:"width:100%;margin-bottom:44px",href:wa(digest(open)),target:"_blank",rel:"noopener noreferrer"},"Manda il riepilogo nel gruppo"));
+    v.append(wall(open));
+  }
+  if(soon.length){ v.append(h("h2",null,h("small",{text:"Confermate"}),"In arrivo")); v.append(wall(soon)); }
+  if(past.length){ v.append(h("h2",null,h("small",{text:"Archivio"}),"Ricordi e pagine chiuse")); v.append(wall(past.slice(0,24))); }
+}
+
+/* un solo messaggio per tutte le proposte aperte: meno rumore su WhatsApp */
+var NO_CHAT="Domande, dettagli e risposte si scrivono nell'app, non qui.";
+function digest(open){
+  var t="KFS · cosa c'è in agenda\n";
+  open.forEach(function(x){
+    var ev=x.e, r=x.r, miss=ev.min-r.count, I=ev.info;
+    t+="\n• *"+ev.title+"* ("+orgName(ev)+")"+(hasInfo(ev)?" — "+I.place.split(",")[0]+", ore "+I.start+", "+(I.cost>0?euro(I.cost):"gratis"):"")+"\n  "+
+      (miss>0?(r.count?(miss===1?"manca 1 persona":"mancano "+miss+" persone"):"servono "+ev.min+" persone"):"minimo raggiunto, "+(ev.max-r.count)+" posti liberi")+", si chiude tra "+countdownShort(ev.deadline)+"\n";
+  });
+  return t+"\nRispondi con un tocco: "+appLink()+"\n"+NO_CHAT;
+}
+
+/* --- barattolo delle idee --- */
+function renderIdeas(v){
+  v.append(h("h2",null,h("small",{text:"Senza impegno"}),"Il barattolo delle idee"));
+  v.append(h("p",{class:"note",text:"Butta lì un'idea in una riga. Se piace, qualcuno la prende e la organizza."}));
+  var input=h("input",{id:"i-text",type:"text",maxLength:80,value:ideaDraft,placeholder:"Mi piacerebbe…",oninput:function(e){ideaDraft=e.target.value;}});
+  v.append(h("form",{class:"inline",onsubmit:function(e){
+    e.preventDefault(); var t=ideaDraft.trim(); if(t.length<4){ input.focus(); return; }
+    if(!me.name){ askName(); return; }
+    ideaDraft=""; input.value="";
+    backend.addIdea({text:t,byId:me.id,byName:me.name}).then(function(){ toast("Idea nel barattolo."); }).catch(function(){ ideaDraft=t; toast("Non sono riuscito a salvare l'idea. Riprova."); });
+  }},h("label",{class:"sr",for:"i-text",text:"La tua idea"}),input,h("button",{class:"btn primary",type:"submit"},"Aggiungi")));
+  var taken={}; events.forEach(function(e){ if(e.ideaId) taken[e.ideaId]=1; });
+  var list=ideas.filter(function(i){return !taken[i.id];}).sort(function(a,b){ return Object.keys(b.votes||{}).length-Object.keys(a.votes||{}).length||b.createdAt-a.createdAt; });
+  if(!list.length){ v.append(h("p",{class:"note",style:"margin-top:28px",text:"Il barattolo è vuoto. La prima idea è la tua."})); return; }
+  v.append(h("ul",{class:"ideas"},list.map(function(i){
+    var vc={}; Object.keys(i.votes||{}).forEach(function(k){ vc[canon(k)]=1; }); var n=Object.keys(vc).length, mine=!!(i.votes||{})[me.id];
+    return h("li",null,
+      h("p",{class:"idea-text",text:i.text}),
+      h("p",{class:"idea-by",text:"un'idea di "+nameOf(i.byId,i.byName)+" · "+(n===0?"ancora nessun voto":(n===1?"ci starebbe 1 persona":"ci starebbero in "+n))}),
+      h("div",{class:"row"},
+        h("button",{class:"btn"+(mine?" on":""),type:"button","aria-pressed":mine?"true":"false",onclick:function(){
+          if(!me.name){ askName(); return; }
+          backend.voteIdea(i.id,!mine).catch(function(){ toast("Voto non salvato. Riprova."); });
+        }},mine?"Ci starei (tolgo)":"Ci starei"),
+        h("button",{class:"btn primary",type:"button",onclick:function(){
+          form={title:i.text.slice(0,60),ideaId:i.id,ideaById:i.byId,ideaByName:nameOf(i.byId,i.byName)}; go("proponi");
+        }},"La organizzo io")),
+      i.byId===me.id?h("button",{class:"link",type:"button",onclick:function(){ backend.removeIdea(i.id).catch(function(){ toast("Non sono riuscito a ritirarla. Riprova."); }); }},"Ritira l'idea"):null);
+  })));
+}
+
+/* --- proponi --- */
+function field(id,label,input,hint){ return h("div",{class:"field"},h("label",{for:id,text:label}),input,hint?h("small",{text:hint}):null); }
+/* i campi della scheda, usati sia quando si propone sia quando l'organizzatore la corregge */
+function infoFields(p,st){
+  function inp(k,type,ph,max,mode){ var o={id:p+"-"+k,type:type,value:st[k]==null?"":st[k],placeholder:ph||"",oninput:function(e){ st[k]=e.target.value; }}; if(max) o.maxLength=max; if(mode) o.inputMode=mode; return h("input",o); }
+  return [
+    field(p+"-place","Luogo e indirizzo",inp("place","text","Pizzeria Da Gino, via Roma 12",100),"Nome e indirizzo: ci si costruisce il link alla mappa."),
+    h("div",{class:"row"},field(p+"-start","Si comincia alle",inp("start","time")),field(p+"-end","Si finisce verso le",inp("end","time"))),
+    h("div",{class:"row"},field(p+"-meet","Ritrovo, dove (facoltativo)",inp("meet","text","Parcheggio, piazza…",100)),field(p+"-meetTime","Ritrovo, a che ora",inp("meetTime","time"))),
+    h("div",{class:"row"},field(p+"-cost","Costo a testa in €",inp("cost","text","0 se è gratis",8,"decimal")),field(p+"-costNote","Cosa comprende",inp("costNote","text","Pizza e bibita",80))),
+    field(p+"-bring","Da portare (facoltativo)",inp("bring","text","Una sedia, qualcosa da bere…",150))
+  ];
+}
+function at(d,hh,mm){ var x=new Date(d); x.setHours(hh,mm,0,0); return x; }
+function preset(kind){
+  var now=new Date(), a, b, dl;
+  if(kind==="sera"){
+    if(now.getHours()<19){ a=b=now; dl=new Date(Math.min(now.getTime()+3*H1,at(now,20,30).getTime())); }
+    else { a=b=addDays(now,1); dl=at(a,17,0); }
+  } else if(kind==="weekend"){
+    var toSat=(6-now.getDay()+7)%7; a=addDays(now,toSat); dl=toSat===0?new Date(now.getTime()+2*H1):at(addDays(a,-1),20,0);
+    if(dl.getTime()<now.getTime()+H1||toISO(dl)>toISO(a)){ a=addDays(a,7); dl=at(addDays(a,-1),20,0); }
+    b=addDays(a,1);
+  } else {
+    var toMon=((8-now.getDay())%7)||7; a=addDays(now,toMon); dl=at(addDays(a,-1),20,0);
+    if(dl.getTime()<now.getTime()+H1){ a=addDays(a,7); dl=at(addDays(a,-1),20,0); }
+    b=addDays(a,6);
+  }
+  form.from=toISO(a); form.to=toISO(b); form.deadline=toLocalInput(dl); render(true);
+}
+function formDefaults(){
+  if(!form.from){ form.from=toISO(addDays(new Date(),3)); form.to=toISO(addDays(new Date(),10)); }
+  if(!form.min) form.min=4; if(!form.max) form.max=8;
+  if(!form.deadline) form.deadline=toLocalInput(at(addDays(new Date(),2),20,0));
+}
+function renderForm(v){
+  var today=toISO(new Date()); formDefaults();
+  function bind(k){ return function(e){ form[k]=e.target.value; }; }
+  var prev=h("div",{class:"shot"}, form.photo?h("img",{src:form.photo,alt:"Anteprima della foto"}):h("span",{text:"Tocca per scegliere la foto"}));
+  var file=h("input",{type:"file",id:"f-photo",accept:"image/*",onchange:function(e){
+    var f=e.target.files&&e.target.files[0]; if(!f) return;
+    shrink(f,520,.7).then(function(url){ form.photo=url; prev.textContent=""; prev.append(h("img",{src:url,alt:"Anteprima della foto"})); }).catch(function(){ toast("Non riesco a leggere questa foto. Prova con un'altra."); });
+  }});
+  var err=h("p",{class:"err",id:"f-err",role:"alert",hidden:true});
+  var warn=h("p",{class:"err",id:"f-warn",hidden:true});
+  function minHint(){
+    var n=Object.keys(activeMembers()).length, m=parseInt(form.min,10);
+    if(n>=2&&m>n){ warn.hidden=false; warn.textContent="Nel gruppo siete in "+n+" attivi: con un minimo di "+m+" l'attività rischia l'annullamento."; } else warn.hidden=true;
+  }
+  minHint();
+  var title=h("input",{id:"f-title",type:"text",maxLength:60,value:form.title||"",placeholder:"Pizzata, kart, cinema…",oninput:bind("title")});
+  function chips(label,items){ return h("div",{class:"chips",role:"group","aria-label":label},items.map(function(x){ return h("button",{type:"button",class:"chip",onclick:x[1]},x[0]); })); }
+  v.append(
+    h("h2",null,h("small",{text:"Nuova pagina"}),"Proponi un'attività"),
+    form.ideaByName?h("p",{class:"note",text:"Da un'idea di "+form.ideaByName+": se va in porto, il merito è anche suo."}):null,
+    h("form",{noValidate:true,onsubmit:function(e){ e.preventDefault(); submitForm(err,e.submitter); }},
+      h("div",{class:"field"},h("label",{for:"f-photo",text:"Foto"}),
+        h("label",{class:"polaroid photo-pick",style:"transform:rotate(-1deg)"},prev,file)),
+      field("f-title","Titolo",title),
+      chips("Titoli veloci",["Pizzata","Aperitivo","Calcetto","Cinema","Gita fuori porta","Serata giochi"].map(function(t){ return [t,function(){ form.title=t; title.value=t; }]; })),
+      field("f-desc","Descrizione",h("textarea",{id:"f-desc",maxLength:600,value:form.desc||"",placeholder:"Cosa si fa e perché vale la pena",oninput:bind("desc")})),
+      infoFields("f",form),
+      h("div",{class:"row"},
+        field("f-from","Dal giorno",h("input",{id:"f-from",type:"date",min:today,value:form.from,oninput:bind("from")})),
+        field("f-to","Al giorno",h("input",{id:"f-to",type:"date",min:today,value:form.to,oninput:bind("to")}))),
+      chips("Periodi veloci",[[new Date().getHours()<19?"Stasera":"Domani sera",function(){preset("sera");}],["Nel weekend",function(){preset("weekend");}],["La prossima settimana",function(){preset("settimana");}]]),
+      field("f-deadline","Iscrizioni entro",h("input",{id:"f-deadline",type:"datetime-local",value:form.deadline,oninput:bind("deadline")}),"Si chiudono al più tardi il primo giorno del periodo. Allo scadere, se manca il numero minimo l'attività è annullata."),
+      h("div",{class:"row"},
+        field("f-min","Minimo persone",h("input",{id:"f-min",type:"number",inputMode:"numeric",min:MIN_PEOPLE,max:99,value:form.min,oninput:function(e){ form.min=e.target.value; minHint(); }})),
+        field("f-max","Massimo persone",h("input",{id:"f-max",type:"number",inputMode:"numeric",min:MIN_PEOPLE,max:99,value:form.max,oninput:bind("max")}))),
+      warn,
+      field("f-paypal","Il tuo link PayPal (facoltativo)",h("input",{id:"f-paypal",type:"url",inputMode:"url",maxLength:200,value:form.paypal||"",placeholder:"https://paypal.me/tuonome",oninput:bind("paypal")}),"Le quote arrivano direttamente a te: KFS non tocca i soldi."),
+      err,
+      h("button",{class:"btn primary",type:"submit",id:"f-go",style:"width:100%"},"Attacca in agenda")
+    )
+  );
+}
+function shrink(file,S,q){
+  return new Promise(function(res,rej){
+    var url=URL.createObjectURL(file), img=new Image();
+    img.onload=function(){
+      var side=Math.min(img.width,img.height), c=document.createElement("canvas"); c.width=c.height=S;
+      c.getContext("2d").drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,S,S);
+      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg",q));
+    };
+    img.onerror=function(){ URL.revokeObjectURL(url); rej(); };
+    img.src=url;
+  });
+}
+function cleanPaypal(s){
+  s=(s||"").trim(); if(!s) return "";
+  if(!/^https?:\/\//i.test(s)) s="https://"+s;
+  try{ var u=new URL(s); var host=u.hostname.toLowerCase();
+    if(u.protocol==="https:" && !u.username && (host==="paypal.me"||host==="www.paypal.me"||host==="paypal.com"||host==="www.paypal.com") && u.pathname.length>1) return "https://"+host+u.pathname+u.search; }catch(e){}
+  return null;
+}
+var submitting=false;
+function submitForm(err){
+  function fail(m){ err.textContent=m; err.hidden=false; err.scrollIntoView({block:"center"}); }
+  if(submitting) return;
+  if(!me.name){ askName(function(){ submitForm(err); }); return; }
+  var title=(form.title||"").trim(), desc=(form.desc||"").trim(), min=parseInt(form.min,10), max=parseInt(form.max,10);
+  var deadline=new Date(form.deadline).getTime(), now=Date.now(), today=toISO(new Date());
+  if(!form.photo) return fail("Manca la foto: scegline una che faccia capire l'attività.");
+  if(title.length<3) return fail("Scrivi un titolo di almeno 3 lettere.");
+  if(desc.length<5) return fail("Aggiungi due righe di descrizione.");
+  var vi=validateInfo(form); if(vi.error) return fail(vi.error);
+  if(!form.from||!form.to||form.from>form.to) return fail("Controlla le date: il primo giorno deve venire prima dell'ultimo.");
+  if(form.from<today) return fail("Il periodo non può cominciare nel passato.");
+  if(daysBetween(form.from,form.to).length>60) return fail("Il periodo può durare al massimo 60 giorni.");
+  if(!(deadline>=now+H1-60e3)) return fail("Lascia almeno un'ora per iscriversi: sposta più avanti la scadenza.");
+  if(toISO(new Date(deadline))>form.from) return fail("Le iscrizioni devono chiudersi entro il primo giorno del periodo ("+fmtDay(form.from)+"), così nessuno sceglie un giorno già passato.");
+  if(!(min>=MIN_PEOPLE)) return fail("Il minimo è di almeno "+MIN_PEOPLE+" persone, te compreso.");
+  if(!(max>=min)||max>99) return fail("Il massimo deve essere uguale o superiore al minimo (fino a 99).");
+  var pp=cleanPaypal(form.paypal); if(pp===null) return fail("Il link PayPal deve essere del tipo https://paypal.me/tuonome.");
+  err.hidden=true;
+  var ev={title:title,desc:desc,photo:form.photo,from:form.from,to:form.to,deadline:deadline,min:min,max:max,fee:"",paypal:pp,orgId:me.id,orgName:me.name,info:vi.info};
+  if(form.ideaById){ ev.ideaId=form.ideaId||""; ev.ideaById=form.ideaById; ev.ideaByName=form.ideaByName||""; }
+  var btn=$("f-go"); submitting=true; if(btn){ btn.disabled=true; btn.textContent="Attacco…"; }
+  backend.create(ev).then(function(id){
+    submitting=false; form={}; tab="agenda"; markSeen(id); toast("Proposta in agenda. Segna i tuoi giorni, poi mandala nel gruppo."); render(); openEvent(id);
+  }).catch(function(e){ submitting=false; if(btn){ btn.disabled=false; btn.textContent="Attacca in agenda"; } fail(saveError(e)); });
+}
+
+/* --- scheda evento --- */
+function openEvent(id){
+  openId=id; draft=null; armedDelete=false; noteDraft=""; markSeen(id);
+  memState={id:id,list:null};
+  backend.listMemories(id).then(function(l){ if(openId===id){ l.sort(function(a,b){return a.createdAt-b.createdAt;}); memState.list=l; renderSheet(); } }).catch(function(){ if(openId===id){ memState.list=[]; renderSheet(); } });
+  if(!inHistory){ try{ history.pushState({kfs:id},"",location.href.split("#")[0]+"#e-"+id); inHistory=true; }catch(e){ inHistory=false; } }
+  render(true); $("sheet").scrollTop=0;
+}
+function doClose(){ if(!openId) return; openId=null; draft=null; inHistory=false; $("sheet").hidden=true; render(true); }
+function closeSheet(){
+  if(inHistory){ inHistory=false; try{ history.back(); }catch(e){} setTimeout(doClose,350); }
+  else doClose();
+}
+window.addEventListener("popstate",function(){ inHistory=false; doClose(); });
+/* tocco su una notifica con KFS già aperta: il service worker dice quale proposta aprire */
+function openFromPush(id){ if(!loaded||!id||!byId(id)) return; if(openId===id) return; if(openId) doClose(); openEvent(id); }
+try{ if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",function(e){ var d=e.data||{}; if(d.kfsOpen!==undefined){ if(d.kfsOpen) openFromPush(d.kfsOpen); else if(openId) closeSheet(); } }); }catch(e){}
+
+function shareText(ev,r,missing){
+  var link=appLink(ev);
+  if(r.status==="confirmed")
+    return "*"+ev.title+"* si fa! "+fmtDayLong(r.best.day)+(hasInfo(ev)?", ore "+ev.info.start+", "+ev.info.place:"")+". Siamo in "+r.count+": "+r.best.inn.map(function(p){return p.name;}).join(", ")+".\nTutti i dettagli: "+link+"\n"+NO_CHAT;
+  var miss=ev.min-r.count;
+  var t="KFS · ke facciamo stasera?\n*"+ev.title+"* (proposta di "+orgName(ev)+")\n";
+  if(hasInfo(ev)) t+=ev.info.place+" · ore "+timeText(ev.info)+" · "+costText(ev.info)+"\n";
+  if(r.count>0&&miss>0) t+=(miss===1?"Manca 1 persona":"Mancano "+miss+" persone")+" per farla, si chiude tra "+countdownShort(ev.deadline)+".\n";
+  else if(miss<=0) t+="Minimo raggiunto, restano "+(ev.max-r.count)+" posti. Si chiude tra "+countdownShort(ev.deadline)+".\n";
+  else t+="Iscrizioni entro "+fmtDeadline(ev.deadline)+", servono almeno "+ev.min+" persone.\n";
+  if(missing&&missing.length) t+="All'appello mancano: "+missing.join(", ")+".\n";
+  return t+"Rispondi con un tocco: "+link+"\n"+NO_CHAT;
+}
+function calSpan(ev,day){
+  var d=day.replace(/-/g,""), I=ev.info;
+  if(!hasInfo(ev)||!I.end) return {a:d,b:isoPlus(day,1).replace(/-/g,""),timed:false};
+  var endDay=I.end<=I.start?isoPlus(day,1).replace(/-/g,""):d;
+  return {a:d+"T"+I.start.replace(":","")+"00",b:endDay+"T"+I.end.replace(":","")+"00",timed:true};
+}
+function gcalHref(ev,day){
+  var c=calSpan(ev,day);
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(ev.title)+"&dates="+c.a+"/"+c.b+(hasInfo(ev)?"&location="+encodeURIComponent(ev.info.place):"")+"&details="+encodeURIComponent(ev.desc+"\nOrganizza "+orgName(ev));
+}
+function icsHref(ev,day){
+  function esc(s){ return String(s).replace(/\\/g,"\\\\").replace(/[,;]/g,"\\$&").replace(/\r?\n/g,"\\n"); }
+  var stamp=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z", cs=calSpan(ev,day);
+  var al=[["-P7D","tra una settimana"],["-P3D","tra 3 giorni"]];
+  if(cs.timed){ var hm=ev.info.start.split(":"), mins=(+hm[0])*60+(+hm[1]); if(mins>=11*60) al.push(["-PT"+(mins-9*60)+"M","oggi alle "+ev.info.start]); al.push(["-PT2H","tra 2 ore"]); }
+  else al.push(["PT9H","oggi"]);
+  var alarms=[]; al.forEach(function(a){ alarms.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+esc(ev.title+": "+a[1]),"TRIGGER:"+a[0],"END:VALARM"); });
+  var ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//KFS//IT","BEGIN:VEVENT","UID:"+ev.id+"@kfs","DTSTAMP:"+stamp,(cs.timed?"DTSTART:":"DTSTART;VALUE=DATE:")+cs.a,(cs.timed?"DTEND:":"DTEND;VALUE=DATE:")+cs.b,(hasInfo(ev)?"LOCATION:"+esc(ev.info.place):"X-KFS:1"),
+    "SUMMARY:"+esc(ev.title),"DESCRIPTION:"+esc(ev.desc+"\nOrganizza "+orgName(ev))].concat(alarms,["END:VEVENT","END:VCALENDAR"]).join("\r\n");
+  return "data:text/calendar;charset=utf-8,"+encodeURIComponent(ics);
+}
+function renderSheet(){
+  var s=$("sheet"), ev=byId(openId);
+  if(!ev){ if(loaded){ toast("Questa proposta non c'è più."); closeSheet(); } return; }
+  var keep=s.hidden?0:s.scrollTop;
+  s.hidden=false; s.textContent=""; markRead(ev.id);
+  var mine=myAnswer(ev), hadDays=!!(mine&&mine.days&&mine.days.length);
+  if(!draft) draft={days:hadDays?mine.days.slice():[],dirty:false};
+  var override={id:myCid(),name:me.name||"tu",days:draft.days,at:hadDays&&mine.at?mine.at:Date.now()};
+  var r=evaluate(ev,Date.now(),draft.dirty?override:null), locked=r.closed, iWasIn=!!r.inIds[myCid()], org=orgName(ev);
+
+  s.append(h("button",{class:"back",type:"button",onclick:closeSheet},"← Torna all'agenda"));
+  s.append(polaroid(ev,false,r));
+  if(r.status==="confirmed") s.append(h("p",{class:"decided ok",style:"margin-top:22px",text:(r.happened&&!r.upcoming?"Fatta ":"Si fa ")+fmtDayLong(r.best.day)+", in "+r.count+"."}));
+  if(r.status==="skipped") s.append(h("p",{class:"decided no",style:"margin-top:22px",text:"Era confermata per "+fmtDayLong(r.best.day)+", ma alla fine è saltata."}));
+  if(r.status==="cancelled") s.append(h("p",{class:"decided no",style:"margin-top:22px",text:"Annullata: "+r.count+" su "+ev.min+" allo scadere."}));
+  if(r.status==="confirmed"&&r.upcoming&&!ev.demo) s.append(h("div",{class:"row"},
+    h("a",{class:"btn",href:gcalHref(ev,r.best.day),target:"_blank",rel:"noopener noreferrer"},"Metti in Google Calendar"),
+    h("a",{class:"btn",href:icsHref(ev,r.best.day),download:isIOS()?null:"kfs-"+r.best.day+".ics"},"Calendario del telefono, con promemoria")));
+  var I=ev.info||{}, complete=hasInfo(ev), mineOrg=ev.orgId===me.id;
+  if(I.pin) s.append(h("div",{class:"pin"},h("b",{text:"Avviso di "+org}),h("span",{text:I.pin})));
+  if(!complete) s.append(h("p",{class:"err",style:"margin-top:18px",text:mineOrg?"La tua proposta non ha ancora luogo, orari e costo: completala, altrimenti le domande arrivano tutte su WhatsApp.":"Mancano luogo, orari e costo: "+org+" deve ancora completare la scheda."}));
+  if(!mineOrg&&isMe(ev.orgId)&&!locked) s.append(h("p",{class:"legend",style:"margin-top:14px",text:"Questa proposta l'hai fatta da un altro telefono o browser: la scheda si corregge da lì."}));
+  if(mineOrg&&!ev.demo) s.append(h("button",{class:"btn"+(complete?" quiet":" primary"),type:"button",style:"width:100%;margin-top:"+(complete?"18px":"0"),onclick:function(){ openEditForm(ev); }},locked?"Correggi la scheda o metti un avviso":(complete?"Modifica la proposta":"Completa la proposta")));
+  s.append(h("p",{class:"desc",text:ev.desc}));
+  if(Array.isArray(ev.edits)&&ev.edits.length) s.append(h("details",{class:"edits"},h("summary",{text:plural(ev.edits.length,"modifica","modifiche")+" dall'organizzatore"}),
+    h("ul",null,ev.edits.slice(-10).reverse().map(function(x){ return h("li",null,h("time",{text:fmt(new Date(x.at),{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" · "}),x.text); }))));
+  s.append(h("ul",{class:"facts"},
+    complete?h("li",null,h("span",{text:"Luogo"}),h("span",null,I.place+" · ",h("a",{href:mapsHref(I),target:"_blank",rel:"noopener noreferrer",text:"mappa"}))):null,
+    complete?h("li",null,h("span",{text:"Orario"}),h("span",{text:timeText(I)})):null,
+    complete&&(I.meet||I.meetTime)?h("li",null,h("span",{text:"Ritrovo"}),h("span",{text:[I.meet,I.meetTime?"ore "+I.meetTime:""].filter(Boolean).join(", ")})):null,
+    complete?h("li",null,h("span",{text:"Costo"}),h("span",{text:costText(I)})):null,
+    complete&&I.bring?h("li",null,h("span",{text:"Da portare"}),h("span",{text:I.bring})):null,
+    h("li",null,h("span",{text:ev.from===ev.to?"Giorno":"Periodo"}),h("span",{text:ev.from===ev.to?fmtDayLong(ev.from):fmtDay(ev.from)+" → "+fmtDay(ev.to)})),
+    h("li",null,h("span",{text:"Iscrizioni"}),locked?h("span",{text:"chiuse "+fmtDeadline(ev.deadline)}):h("span",{class:"timer","data-deadline":ev.deadline,"data-prefix":"","data-suffix":" · "+fmtDeadline(ev.deadline),text:countdown(ev.deadline)+" · "+fmtDeadline(ev.deadline)})),
+    h("li",null,h("span",{text:"Persone"}),h("span",{text:"da "+ev.min+" a "+ev.max})),
+    !complete&&ev.fee?h("li",null,h("span",{text:"Quota"}),h("span",{text:ev.fee})):null,
+    h("li",null,h("span",{text:"Organizza"}),h("span",{text:org})),
+    ev.ideaById?h("li",null,h("span",{text:"Idea di"}),h("span",{text:nameOf(ev.ideaById,ev.ideaByName)})):null
+  ));
+
+  if(mine&&mine.days&&mine.days.length&&!locked&&mine.days.every(function(d){ return d<ev.from||d>ev.to; }))
+    s.append(h("p",{class:"err",style:"margin-top:4px",text:"Le date sono cambiate e i giorni che avevi scelto non ci sono più: segna di nuovo quando ci sei."}));
+  /* calendario, oppure due pulsanti se il giorno è uno solo */
+  if(ev.from===ev.to&&!locked){
+    s.append(h("h3",{text:"Ci sei "+fmtDayLong(ev.from)+"?"}));
+    s.append(h("div",{class:"row"},
+      h("button",{class:"btn "+(hadDays?"on":"primary"),type:"button",id:"s-save",onclick:function(){ if(!me.name){ askName(); return; } draft.days=hadDays?[]:[ev.from]; draft.dirty=true; saveAvail(ev); }},hadDays?"Ci sei (tocca per toglierti)":"Ci sono"),
+      hadDays?null:(mine&&mine.no?null:h("button",{class:"btn quiet",type:"button",onclick:function(){ decline(ev); }},"Non posso"))));
+    if(!hadDays&&mine&&mine.no) s.append(h("p",{class:"legend",style:"margin-top:12px",text:"Hai detto che non puoi. Se cambi idea, tocca «Ci sono»."}));
+  } else {
+  s.append(h("h3",{text:locked?"Com'è andata sul calendario":"Quando ci sei?"}));
+  var cal=h("div",{class:"cal"});
+  ["L","M","M","G","V","S","D"].forEach(function(d){ cal.append(h("div",{class:"dow",text:d})); });
+  var days=daysBetween(ev.from,ev.to), lead=(fromISO(ev.from).getDay()+6)%7;
+  for(var i=0;i<lead;i++) cal.append(h("div",{class:"day gap"}));
+  days.forEach(function(d,idx){
+    var info=r.perDay[d], isMine=draft.days.indexOf(d)>-1;
+    var dt=fromISO(d), showM=idx===0||dt.getDate()===1;
+    cal.append(h("button",{type:"button",
+      class:"day"+(isMine?" mine":"")+(r.best&&r.best.day===d?" best":"")+(info.inn.length>=ev.max?" full":"")+(info.ok?"":" off"),
+      disabled:locked||!info.ok,
+      "aria-pressed":isMine?"true":"false",
+      "aria-label":fmtDayLong(d)+", "+info.all.length+" disponibili",
+      onclick:function(){ toggleDay(d); }},
+      showM?h("span",{class:"m",text:fmt(dt,{month:"short"})}):null,
+      h("span",{class:"n",text:dt.getDate()}),
+      h("span",{class:"c",text:info.all.length+"/"+ev.max})));
+  });
+  s.append(cal);
+  s.append(h("p",{class:"legend",text:locked?"Cerchiato in rosso il giorno scelto.":"Tocca i giorni in cui sei libero. Il cerchio rosso segna il giorno con più adesioni. Se un giorno è pieno puoi segnarti lo stesso: entri in lista d'attesa."}));
+  if(!locked){
+    s.append(h("button",{class:"btn primary",type:"button",id:"s-save",style:"width:100%",disabled:!draft.dirty,onclick:function(){ saveAvail(ev); }},
+      draft.dirty?(draft.days.length?"Salva la mia disponibilità":"Togli la mia iscrizione"):(hadDays?"Disponibilità salvata":"Scegli almeno un giorno")));
+    if(!hadDays&&!draft.dirty)
+      s.append(mine&&mine.no?h("p",{class:"legend",style:"margin-top:12px",text:"Hai detto che stavolta non puoi. Se cambi idea, tocca i giorni."})
+        :h("button",{class:"btn quiet",type:"button",style:"width:100%;margin-top:12px",onclick:function(){ decline(ev); }},"Stavolta non posso"));
+  }
+  }
+
+  /* chi c'è, chi manca */
+  var answered={}, missing=[], act=activeMembers();
+  r.people.forEach(function(p){answered[p.id]=1;}); r.declined.forEach(function(p){answered[p.id]=1;});
+  if(!locked) Object.keys(act).forEach(function(id){ if(!answered[id]&&!(id===myCid()&&draft.dirty)) missing.push(id===myCid()?"tu":act[id]); });
+  if(r.people.length||r.declined.length||missing.length){
+    s.append(h("h3",{text:r.best?("Chi c'è "+fmtDay(r.best.day)):"Chi ha risposto"}));
+    var waitIds=r.best?r.best.wait.map(function(p){return p.id;}):[];
+    s.append(h("ul",{class:"people"},
+      r.people.map(function(p){ var inn=!!r.inIds[p.id], w=waitIds.indexOf(p.id)>-1; return h("li",{class:inn?"":"out",text:p.name+(inn?"":(w?" (in attesa)":" (altri giorni)"))}); }),
+      r.declined.map(function(p){ return h("li",{class:"no",text:p.name+" non può"}); })));
+    if(missing.length){
+      s.append(h("p",{class:"legend",text:"All'appello "+(missing.length===1?"manca":"mancano")+": "+missing.join(", ")+"."}));
+      var others=missing.filter(function(n){return n!=="tu";});
+      if(!ev.demo&&others.length) s.append(h("a",{class:"btn",href:wa(shareText(ev,r,others)),target:"_blank",rel:"noopener noreferrer",style:"width:100%"},"Richiama chi manca su WhatsApp"));
+    }
+  }
+
+  /* dopo l'attività: voto e ricordi */
+  if(r.dayPassed){
+    var myVote=mergedRate(ev)[myCid()], isOrg=isMe(ev.orgId);
+    s.append(h("h3",{text:"Com'è andata?"}));
+    if(r.voteOpen&&iWasIn){
+      if(!isOrg&&myVote!==0){
+        var stars=h("div",{class:"stars",role:"group","aria-label":"Il tuo voto"});
+        [1,2,3,4,5].forEach(function(n){ stars.append(h("button",{type:"button",class:myVote&&n<=myVote?"on":"","aria-label":n+" su 5","aria-pressed":n===myVote?"true":"false",onclick:function(){
+          backend.setRate(ev.id,n===myVote?null:n).catch(function(){ toast("Voto non salvato. Riprova."); });
+        }},"★")); });
+        s.append(stars);
+      }
+      s.append(h("button",{class:"link",type:"button",style:"padding:4px 0 10px",onclick:function(){
+        backend.setRate(ev.id,myVote===0?null:0).catch(function(){ toast("Non sono riuscito a salvare. Riprova."); });
+      }},myVote===0?"Ho sbagliato: si è fatta":"Alla fine non si è fatta"));
+    }
+    s.append(h("p",{class:"legend",text:
+      r.skipped?"Segnata come saltata: nessun punto, nessuna presenza.":
+      (r.votes?("Media "+r.avg.toFixed(1).replace(".",",")+" su 5 con "+plural(r.votes,"voto","voti")+". "):"")+
+      (r.voteOpen?(isOrg?"Votano i partecipanti: il gradimento porta punti a te.":(iWasIn?"Si vota fino a "+VOTE_DAYS+" giorni dopo. Il gradimento porta punti a "+org+".":"Vota chi c'era.")):"Voti chiusi.")}));
+  }
+  if(r.happened){
+    s.append(h("h3",{text:"Ricordi"}));
+    var mems=memState.id===ev.id?memState.list:null;
+    if(mems&&mems.length) s.append(h("div",{class:"mems"},mems.map(function(m,ix){
+      return h("figure",{class:"polaroid mini",style:"transform:rotate("+(ix%2?1.5:-1.5)+"deg)"},h("div",{class:"shot"},h("img",{src:photoSrc(m.photo),alt:"Ricordo di "+nameOf(m.byId,m.byName),loading:"lazy"})),
+        h("figcaption",null,nameOf(m.byId,m.byName)),
+        m.byId===me.id&&m.id?h("button",{class:"link",type:"button",onclick:function(){ backend.removeMemory(m.id).then(function(){ memState.list=memState.list.filter(function(x){return x!==m;}); renderSheet(); }).catch(function(){ toast("Non sono riuscito a toglierla."); }); }},"togli"):null);
+    })));
+    else s.append(h("p",{class:"legend",text:mems?"Ancora nessuna foto. Chi ne ha una la attacchi qui.":"Cerco le foto…"}));
+    if((iWasIn||isMe(ev.orgId))&&mems&&mems.length<6)
+      s.append(h("label",{class:"btn",style:"width:100%"},"Attacca una foto ricordo",h("input",{type:"file",accept:"image/*",class:"sr",onchange:function(e){
+        var f=e.target.files&&e.target.files[0]; if(!f) return;
+        shrink(f,440,.6).then(function(url){ var m={eventId:ev.id,photo:url,byId:me.id,byName:me.name}; return backend.addMemory(m).then(function(id){ m.id=id; m.createdAt=Date.now(); memState.list.push(m); toast("Ricordo attaccato."); renderSheet(); }); })
+          .catch(function(){ toast("Non sono riuscito ad aggiungere la foto. Riprova."); });
+      }})));
+  }
+
+  /* bigliettini */
+  var notes=[], nk, myNotes=((ev.notes||{})[me.id]||[]).slice();
+  for(nk in (ev.notes||{})) if(Array.isArray(ev.notes[nk])) ev.notes[nk].forEach(function(n){ if(n&&n.text) notes.push({by:nk,name:nameOf(nk,n.name),text:n.text,at:n.at||0}); });
+  notes.sort(function(a,b){return a.at-b.at;}); notes=notes.slice(-40);
+  s.append(h("h3",{text:"Se ne parla qui"}));
+  s.append(h("p",{class:"legend",text:"Domande e risposte restano attaccate alla proposta, così le leggono tutti. Niente discussioni parallele su WhatsApp."}));
+  if(notes.length) s.append(h("ul",{class:"slips"},notes.map(function(n,ix){ var isOrg=canon(n.by)===canon(ev.orgId); return h("li",{class:isOrg?"org":"",style:"transform:rotate("+(ix%2?.6:-.6)+"deg)"},h("b",null,n.name,isOrg?h("i",{text:" organizza"}):null,h("time",{text:fmt(new Date(n.at),{weekday:"short",hour:"2-digit",minute:"2-digit"})})),h("span",{text:n.text}),
+    n.by===me.id?h("button",{class:"link",type:"button",style:"display:block;padding-top:2px",onclick:function(){ backend.setNotes(ev.id,myNotes.filter(function(x){return x.at!==n.at;})).catch(function(){ toast("Non sono riuscito a toglierlo."); }); }},"togli"):null); })));
+  var ni=h("input",{id:"n-text",type:"text",maxLength:200,value:noteDraft,placeholder:"Chiedi o rispondi qui",oninput:function(e){noteDraft=e.target.value;}});
+  s.append(h("form",{class:"inline",onsubmit:function(e){
+    e.preventDefault(); var t=noteDraft.trim(); if(!t){ ni.focus(); return; }
+    if(!me.name){ askName(); return; }
+    if(myNotes.length>=60){ toast("Hai già scritto 60 messaggi qui: togline qualcuno."); return; }
+    noteDraft=""; ni.value="";
+    backend.setNotes(ev.id,myNotes.concat([{name:me.name,text:t,at:Date.now()}])).catch(function(e){ noteDraft=t; ni.value=t; toast(saveError(e)); });
+  }},h("label",{class:"sr",for:"n-text",text:"Il tuo bigliettino"}),ni,h("button",{class:"btn",type:"submit"},"Invia")));
+
+  /* punti */
+  if(r.score){
+    s.append(h("h3",{text:"Punti per "+org}));
+    var sc=r.score, rows=r.skipped?[["Confermata ma saltata","0"]]:(r.reached?[["Realizzata","+"+sc.done],["Partecipanti ("+r.count+")","+"+sc.heads],["Velocità delle iscrizioni","+"+sc.speed],["Gradimento"+(r.votes?"":(r.voteOpen||!r.dayPassed?" (in attesa di voti)":" (nessun voto)")),"+"+sc.rating]]:[["Minimo non raggiunto",String(sc.total)]]);
+    var tb=h("table",null); rows.forEach(function(x){ tb.append(h("tr",null,h("td",{text:x[0]}),h("td",{class:sc.total<0?"neg":"",text:x[1]}))); });
+    tb.append(h("tr",null,h("td",{text:"Totale"+(r.final?"":" provvisorio")}),h("td",{class:sc.total<0?"neg":"",text:(sc.total>0?"+":"")+sc.total+" punti"})));
+    s.append(h("div",{class:"rules"},tb));
+  }
+
+  var stack=h("div",{class:"stack"}), pay=cleanPaypal(ev.paypal);
+  if(pay) stack.append(h("a",{class:"btn",href:pay,target:"_blank",rel:"noopener noreferrer"},"Versa la quota a "+org+" su PayPal"));
+  if(!ev.demo&&(r.status==="open"||r.status==="full"||r.status==="confirmed")) stack.append(h("a",{class:"btn quiet",href:wa(shareText(ev,r)),target:"_blank",rel:"noopener noreferrer"},r.status==="confirmed"?"Annuncia la data nel gruppo":"Manda nel gruppo WhatsApp"));
+  if(locked) stack.append(h("button",{class:"btn quiet",type:"button",onclick:function(){
+    form=Object.assign({},ev.info||{},{pin:"",title:ev.title,desc:ev.desc,photo:ev.photo,min:ev.min,max:ev.max,paypal:isMe(ev.orgId)?ev.paypal:""}); delete form.editedAt; toast("Ho ricopiato tutto: scegli solo le nuove date."); go("proponi");
+  }},r.realized?"Rifacciamola":"Riproponila con altre date"));
+  var othersIn=r.people.concat(r.declined).filter(function(p){return p.id!==myCid();}).length;
+  var canRetract=ev.orgId===me.id&&!locked&&!othersIn&&Date.now()-ev.createdAt<RETRACT_MS;
+  if(canRetract||(ev.demo&&!backend.shared))
+    stack.append(h("button",{class:"btn danger",type:"button",onclick:function(){
+      if(!armedDelete){ armedDelete=true; renderSheet(); return; }
+      backend.remove(ev.id).then(function(){ toast("Proposta tolta dall'agenda."); closeSheet(); }).catch(function(){ toast("Non sono riuscito a cancellare. Riprova."); });
+    }},armedDelete?"Tocca di nuovo per cancellare davvero":(ev.demo?"Togli questo esempio":"Ritira la proposta")));
+  else if(ev.orgId===me.id&&!locked) stack.append(h("p",{class:"legend",text:"Una proposta si può ritirare solo nei primi 30 minuti e finché non ha risposto nessuno: poi vale per il contest."}));
+  s.append(stack);
+  s.scrollTop=keep;
+}
+/* Modifica della proposta. Finché le iscrizioni sono aperte l'organizzatore può cambiare tutto;
+   i cambi che toccano il contest (date, scadenza, numeri) finiscono in un registro visibile a tutti. */
+function openEditForm(ev){
+  if(Date.now()>=ev.deadline){ openInfoForm(ev); return; }
+  var st=Object.assign({place:"",meet:"",meetTime:"",start:"",end:"",cost:"",costNote:"",bring:"",pin:""},ev.info||{});
+  if(!ev.info&&ev.fee&&/^\d+([.,]\d+)?$/.test(ev.fee.trim())) st.cost=ev.fee.trim();
+  Object.assign(st,{title:ev.title,desc:ev.desc,photo:ev.photo,from:ev.from,to:ev.to,deadline:toLocalInput(new Date(ev.deadline)),min:ev.min,max:ev.max,paypal:ev.paypal||""});
+  delete st.editedAt;
+  var answered=Object.keys(mergedAvail(ev)).filter(function(k){ return k!==myCid(); }).length;
+  var m=$("modal"), err=h("p",{class:"err",role:"alert",hidden:true}), busy=false, today=toISO(new Date());
+  function bind(k){ return function(e){ st[k]=e.target.value; }; }
+  var prev=h("div",{class:"shot"},h("img",{src:photoSrc(st.photo),alt:"Foto della proposta"}));
+  var file=h("input",{type:"file",id:"x-photo",accept:"image/*",onchange:function(e){
+    var f=e.target.files&&e.target.files[0]; if(!f) return;
+    shrink(f,520,.7).then(function(url){ st.photo=url; prev.textContent=""; prev.append(h("img",{src:url,alt:"Nuova foto"})); }).catch(function(){ toast("Non riesco a leggere questa foto. Prova con un'altra."); });
+  }});
+  m.textContent="";
+  m.append(h("form",{class:"card tall",noValidate:true,onsubmit:function(e){
+    e.preventDefault(); if(busy) return;
+    function fail(t){ err.textContent=t; err.hidden=false; err.scrollIntoView({block:"center"}); }
+    var title=(st.title||"").trim(), desc=(st.desc||"").trim(), min=parseInt(st.min,10), max=parseInt(st.max,10);
+    var deadline=new Date(st.deadline).getTime(), now=Date.now();
+    if(title.length<3) return fail("Il titolo deve avere almeno 3 lettere.");
+    if(desc.length<5) return fail("Lascia due righe di descrizione.");
+    var vi=validateInfo(st); if(vi.error) return fail(vi.error);
+    if(!st.from||!st.to||st.from>st.to) return fail("Controlla le date: il primo giorno deve venire prima dell'ultimo.");
+    if(st.from<today&&st.from!==ev.from) return fail("Il periodo non può cominciare nel passato.");
+    if(daysBetween(st.from,st.to).length>60) return fail("Il periodo può durare al massimo 60 giorni.");
+    if(!(deadline>now+5*60e3)) return fail("La scadenza delle iscrizioni deve essere almeno tra 5 minuti.");
+    if(toISO(new Date(deadline))>st.from) return fail("Le iscrizioni devono chiudersi entro il primo giorno del periodo ("+fmtDay(st.from)+").");
+    if(!(min>=MIN_PEOPLE)) return fail("Il minimo è di almeno "+MIN_PEOPLE+" persone.");
+    if(!(max>=min)||max>99) return fail("Il massimo deve essere uguale o superiore al minimo (fino a 99).");
+    var pp=cleanPaypal(st.paypal); if(pp===null) return fail("Il link PayPal deve essere del tipo https://paypal.me/tuonome.");
+    var patch={title:title.slice(0,60),desc:desc.slice(0,600),from:st.from,to:st.to,deadline:deadline,min:min,max:max,paypal:pp};
+    if(st.photo!==ev.photo) patch.photo=st.photo;
+    var changes=[];
+    if(patch.from!==ev.from||patch.to!==ev.to) changes.push("date: "+fmtDay(ev.from)+"–"+fmtDay(ev.to)+" → "+fmtDay(patch.from)+"–"+fmtDay(patch.to));
+    if(patch.deadline!==ev.deadline) changes.push("scadenza: "+fmtDeadline(ev.deadline)+" → "+fmtDeadline(patch.deadline));
+    if(patch.min!==ev.min) changes.push("minimo: "+ev.min+" → "+patch.min);
+    if(patch.max!==ev.max) changes.push("massimo: "+ev.max+" → "+patch.max);
+    if(patch.title!==ev.title) changes.push("titolo cambiato");
+    var log=changes.length?{at:Date.now(),text:changes.join(" · ")}:null;
+    /* date e numeri cambiati quando qualcuno ha già risposto: il punteggio velocità riparte da adesso */
+    if(answered&&(patch.from!==ev.from||patch.to!==ev.to||patch.min>ev.min||patch.deadline>ev.deadline)) patch.resetAt=now;
+    busy=true;
+    backend.editEvent(ev.id,patch,vi.info,log).then(function(){
+      m.hidden=true; draft=null; renderSheet();
+      toast(changes.length?"Proposta modificata: chi aveva risposto vede la novità e il registro delle modifiche.":"Proposta aggiornata.");
+    }).catch(function(e){ busy=false; fail(saveError(e)); });
+  }},
+    h("h2",{text:"Modifica la proposta"}),
+    h("p",{class:"note",style:"margin-bottom:14px",text:answered?"Hanno già risposto in "+answered+": se sposti le date, chi aveva scelto giorni fuori dal nuovo periodo dovrà risegnarsi. Ogni cambio a date, scadenza o numeri resta scritto nella proposta.":"Puoi cambiare tutto finché le iscrizioni sono aperte."}),
+    h("div",{class:"field"},h("label",{for:"x-photo",text:"Foto"}),h("label",{class:"polaroid photo-pick",style:"transform:rotate(-1deg)"},prev,file)),
+    field("x-title","Titolo",h("input",{id:"x-title",type:"text",maxLength:60,value:st.title,oninput:bind("title")})),
+    field("x-desc","Descrizione",h("textarea",{id:"x-desc",maxLength:600,value:st.desc||"",oninput:bind("desc")})),
+    infoFields("x",st),
+    h("div",{class:"row"},
+      field("x-from","Dal giorno",h("input",{id:"x-from",type:"date",value:st.from,oninput:bind("from")})),
+      field("x-to","Al giorno",h("input",{id:"x-to",type:"date",value:st.to,oninput:bind("to")}))),
+    field("x-deadline","Iscrizioni entro",h("input",{id:"x-deadline",type:"datetime-local",value:st.deadline,oninput:bind("deadline")})),
+    h("div",{class:"row"},
+      field("x-min","Minimo persone",h("input",{id:"x-min",type:"number",inputMode:"numeric",min:MIN_PEOPLE,max:99,value:st.min,oninput:bind("min")})),
+      field("x-max","Massimo persone",h("input",{id:"x-max",type:"number",inputMode:"numeric",min:MIN_PEOPLE,max:99,value:st.max,oninput:bind("max")}))),
+    field("x-paypal","Link PayPal (facoltativo)",h("input",{id:"x-paypal",type:"url",inputMode:"url",maxLength:200,value:st.paypal,oninput:bind("paypal")})),
+    field("x-pin","Avviso in evidenza (facoltativo)",h("input",{id:"x-pin",type:"text",maxLength:200,value:st.pin||"",placeholder:"Cambio orario, prenotazione fatta…",oninput:bind("pin")}),"Resta fissato in cima alla proposta."),
+    err,
+    h("div",{class:"row"},
+      h("button",{class:"btn quiet",type:"button",onclick:function(){ m.hidden=true; }},"Annulla"),
+      h("button",{class:"btn primary",type:"submit"},"Salva le modifiche"))));
+  m.hidden=false; m.scrollTop=0;
+}
+function openInfoForm(ev){
+  var st=Object.assign({place:"",meet:"",meetTime:"",start:"",end:"",cost:"",costNote:"",bring:"",pin:""},ev.info||{});
+  if(!ev.info&&ev.fee&&/^\d+([.,]\d+)?$/.test(ev.fee.trim())) st.cost=ev.fee.trim();
+  st.desc=ev.desc;
+  var m=$("modal"), err=h("p",{class:"err",role:"alert",hidden:true}), busy=false;
+  m.textContent="";
+  m.append(h("form",{class:"card tall",noValidate:true,onsubmit:function(e){
+    e.preventDefault(); if(busy) return;
+    var v=validateInfo(st), desc=(st.desc||"").trim().slice(0,600);
+    if(v.error){ err.textContent=v.error; err.hidden=false; return; }
+    if(desc.length<5){ err.textContent="Lascia due righe di descrizione."; err.hidden=false; return; }
+    busy=true;
+    backend.setInfo(ev.id,v.info,desc).then(function(){ m.hidden=true; toast("Scheda aggiornata: gli altri la vedono come novità."); })
+      .catch(function(e){ busy=false; err.textContent=saveError(e); err.hidden=false; });
+  }},
+    h("h2",{text:"La scheda"}),
+    h("p",{class:"note",style:"margin-bottom:14px",text:"Date, scadenza e numeri non si toccano: valgono per il contest."}),
+    infoFields("e",st),
+    field("e-desc","Descrizione",h("textarea",{id:"e-desc",maxLength:600,value:st.desc||"",oninput:function(e){ st.desc=e.target.value; }})),
+    field("e-pin","Avviso in evidenza (facoltativo)",h("input",{id:"e-pin",type:"text",maxLength:200,value:st.pin||"",placeholder:"Cambio orario, prenotazione fatta…",oninput:function(e){ st.pin=e.target.value; }}),"Resta fissato in cima alla proposta."),
+    err,
+    h("div",{class:"row"},
+      h("button",{class:"btn quiet",type:"button",onclick:function(){ m.hidden=true; }},"Annulla"),
+      h("button",{class:"btn primary",type:"submit"},"Salva la scheda"))));
+  m.hidden=false;
+}
+function toggleDay(d){
+  if(!me.name){ askName(function(){ toggleDay(d); }); return; }
+  if(!draft) renderSheet();
+  var i=draft.days.indexOf(d); if(i>-1) draft.days.splice(i,1); else draft.days.push(d);
+  draft.dirty=true; renderSheet();
+}
+var saving=false;
+function saveAvail(ev){
+  if(saving) return;
+  if(Date.now()>=ev.deadline){ toast("Le iscrizioni sono chiuse."); draft=null; renderSheet(); return; }
+  var mine=myAnswer(ev), wasIn=!!(mine&&mine.days&&mine.days.length);
+  var own=(ev.avail||{})[me.id], ownIn=!!(own&&own.days&&own.days.length), leaving=!draft.days.length;
+  var elsewhere=Object.keys(ev.avail||{}).some(function(k){ return k!==me.id&&isMe(k); });
+  /* se mi ero iscritto da un altro accesso, per togliermi lascio una risposta vuota più recente */
+  var entry=leaving?(elsewhere?{name:me.name,days:[]}:null):{name:me.name,days:draft.days.slice().sort()};
+  var before=evaluate(ev), btn=$("s-save");
+  saving=true; if(btn){ btn.disabled=true; btn.textContent="Salvo…"; }
+  backend.setAvail(ev.id,entry,ownIn&&!leaving).then(function(){
+    saving=false; draft=null;
+    var cur=byId(ev.id), after=cur?evaluate(cur):before;
+    if(leaving) toast("Iscrizione tolta.");
+    else if(!before.reached&&after.reached) toast("Con te si raggiunge il minimo: si fa!");
+    else if(!wasIn&&after.people.length&&after.people[0].id===myCid()) toast("Primo a rispondere. Ci sei!");
+    else if(after.best&&!after.inIds[myCid()]&&after.best.wait.some(function(p){return p.id===myCid();})) toast("Segnato, ma il giorno migliore è pieno: sei in lista d'attesa.");
+    else toast("Segnato. Ci sei!");
+    renderSheet(); syncBadges();
+  }).catch(function(e){ saving=false; toast(saveError(e)); renderSheet(); });
+}
+function decline(ev){
+  if(!me.name){ askName(function(){ decline(ev); }); return; }
+  backend.setAvail(ev.id,{name:me.name,days:[],no:true},false).then(function(){ draft=null; toast("Va bene, alla prossima."); renderSheet(); }).catch(function(e){ toast(saveError(e)); });
+}
+
+/* --- contest --- */
+function renderContest(v){
+  var nowKey=monthKey(Date.now()), current=contestMonth===nowKey, now=Date.now();
+  var rows={}, part={}, log=[], pending=0, oldest=nowKey;
+  events.forEach(function(ev){
+    var mk=monthKey(ev.deadline); if(mk<oldest) oldest=mk;
+    if(ev.deadline>now||mk!==contestMonth) return;
+    var oc=canon(ev.orgId), r=evaluate(ev,now), o=rows[oc]||(rows[oc]={name:orgName(ev),pts:0,ok:0,ko:0});
+    o.pts+=r.score.total; if(r.realized) o.ok++; else o.ko++;
+    if(!r.final) pending++;
+    if(r.realized) r.best.inn.forEach(function(p,i){ var x=part[p.id]||(part[p.id]={name:p.name,pts:0,n:0}); x.pts+=PTS.presence+(i<ev.min?PTS.early:0); x.n++; });
+    log.push({title:ev.title,name:orgName(ev),pts:r.score.total,at:ev.deadline,tag:r.status==="skipped"?" (saltata)":""});
+  });
+  var list=Object.keys(rows).map(function(k){return rows[k];}).sort(function(a,b){return b.pts-a.pts||b.ok-a.ok;});
+  var plist=Object.keys(part).map(function(k){return part[k];}).sort(function(a,b){return b.pts-a.pts||b.n-a.n;});
+  var p=contestMonth.split("-"), end=new Date(+p[0],+p[1],0), definitive=!current&&pending===0;
+  v.append(h("h2",null,h("small",{text:"Contest del mese"}),"Chi muove la compagnia"));
+  v.append(h("div",{class:"monthnav"},
+    h("button",{type:"button","aria-label":"Mese precedente",disabled:contestMonth<=oldest,onclick:function(){contestMonth=shiftMonth(contestMonth,-1);render();}},"‹"),
+    h("strong",{text:monthLabel(contestMonth)}),
+    h("button",{type:"button","aria-label":"Mese successivo",disabled:current,onclick:function(){contestMonth=shiftMonth(contestMonth,1);render();}},"›")));
+  v.append(h("p",{class:"note",text:current?("Classifica provvisoria: contano le proposte che chiudono le iscrizioni entro "+fmt(end,{weekday:"long",day:"numeric",month:"long"})+"."):
+    (!list.length?"Mese chiuso senza attività.":(definitive?"Mese chiuso. Classifica definitiva.":"Mese chiuso, ma "+(pending===1?"un'attività aspetta":pending+" attività aspettano")+" ancora di svolgersi o di essere votate: il vincitore arriva dopo.") )}));
+  function rank(arr,sub,winner){
+    return h("ol",{class:"rank"},arr.map(function(o,i){
+      var win=winner&&i===0&&o.pts>0;
+      return h("li",{class:win?"win":""},
+        h("span",{class:"pos",text:i+1}),
+        h("span",null,h("span",{class:"nm",text:o.name}),h("span",{class:"sub",text:sub(o)})),
+        h("span",{class:"pts"+(o.pts<0?" neg":"")},String(o.pts),h("small",{text:" pt"})),
+        win?h("span",{class:"stamp ok",text:"Vince il mese"}):null);
+    }));
+  }
+  v.append(h("h3",{text:"Organizzatori"}));
+  if(list.length) v.append(rank(list,function(o){return o.ok+" realizzate · "+o.ko+" no";},definitive));
+  else if(current) v.append(h("p",{class:"legend",text:"Ancora nessuna proposta arrivata a scadenza questo mese."}));
+  if(definitive&&list.length&&list[0].pts>0&&backend.shared)
+    v.append(h("a",{class:"btn",style:"width:100%;margin-bottom:28px",target:"_blank",rel:"noopener noreferrer",
+      href:wa("Contest KFS di "+monthLabel(contestMonth)+": vince *"+list[0].name+"* con "+list[0].pts+" punti"+(list[1]?", davanti a "+list[1].name+" ("+list[1].pts+")":"")+(plist[0]?".\nIl più presente: "+plist[0].name:"")+".\nClassifica completa: "+appLink())},"Annuncia il vincitore nel gruppo"));
+  v.append(h("h3",{text:"I più presenti"}));
+  if(plist.length) v.append(rank(plist.slice(0,10),function(o){return plural(o.n,"presenza","presenze");},false));
+  else v.append(h("p",{class:"legend",text:"Qui sale chi partecipa: +"+PTS.presence+" a presenza, +"+PTS.early+" se sei tra i primi a far scattare il minimo."}));
+
+  v.append(h("div",{class:"rules"},h("table",null,
+    h("tr",null,h("td",{text:"Attività realizzata (minimo raggiunto allo scadere)"}),h("td",{text:"+"+PTS.done})),
+    h("tr",null,h("td",{text:"Ogni partecipante nel giorno scelto"}),h("td",{text:"+"+PTS.perHead+" (max "+PTS.headCap+")"})),
+    h("tr",null,h("td",{text:"Velocità: quanto presto si arriva al minimo"}),h("td",{text:"fino a +"+PTS.speed})),
+    h("tr",null,h("td",{text:"Gradimento: media dei voti di chi c'era, entro "+VOTE_DAYS+" giorni"}),h("td",{text:"fino a +"+PTS.rating})),
+    h("tr",null,h("td",{text:"Confermata ma poi saltata"}),h("td",{text:"0"})),
+    h("tr",null,h("td",{text:"Annullata per mancanza di adesioni"}),h("td",{class:"neg",text:String(PTS.cancelled)})))));
+  if(log.length){
+    log.sort(function(a,b){return b.at-a.at;});
+    v.append(h("h3",{text:"Le attività del mese"}));
+    v.append(h("ul",{class:"log"},log.map(function(x){ return h("li",null,h("span",{text:x.title+" · "+x.name+x.tag}),h("span",{class:x.pts<0?"neg":"",text:(x.pts>0?"+":"")+x.pts})); })));
+  }
+}
+
+/* --- la mia pagina --- */
+/* ---------- notifiche sul telefono ----------
+   Le manda il motore (GitHub Actions, ogni 15 minuti) con Firebase Cloud Messaging. Qui si accendono e si scelgono.
+   Su iPhone funzionano solo con KFS aggiunta alla schermata Home (iOS 16.4 o successivo). */
+var PUSH_CATS=[
+  ["new","Nuove proposte",true],
+  ["seats","Ultimi posti e iscrizioni in scadenza",true],
+  ["outcome","Conferme, annullamenti e lista d'attesa",true],
+  ["remind","Promemoria: 7 e 3 giorni prima, il giorno stesso, 2 ore prima",true],
+  ["changes","Modifiche alle proposte",true],
+  ["chat","Bigliettini e foto",true],
+  ["org","Le mie proposte: nuovi iscritti, minimo raggiunto",true],
+  ["rate","Voti dopo l'attività",true],
+  ["contest","Contest del mese e agenda vuota",true],
+  ["ideas","Nuove idee nel barattolo",false]
+];
+function isIOS(){ return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1); }
+function isStandalone(){ try{ return (window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true; }catch(e){ return false; } }
+function inAppBrowser(){ return /FBAN|FBAV|Instagram|WhatsApp|; wv\)/.test(navigator.userAgent); }
+function pushPrefs(){
+  var p={}; try{ p=JSON.parse(store.get(gkey("kfs_pushp"))||"{}")||{}; }catch(e){ p={}; }
+  PUSH_CATS.forEach(function(c){ if(typeof p[c[0]]!=="boolean") p[c[0]]=c[2]; });
+  return p;
+}
+/* off | on | denied (bloccate) | ios (serve la schermata Home) | inapp (aperta dentro WhatsApp) | no (browser senza notifiche) */
+function pushState(){
+  if(!backend.push) return "no";
+  if(!backend.push.supported()){ if(isIOS()&&!isStandalone()) return "ios"; if(inAppBrowser()) return "inapp"; return "no"; }
+  if(Notification.permission==="denied") return "denied";
+  if(Notification.permission==="granted"&&store.get(gkey("kfs_push"))==="1") return "on";
+  return "off";
+}
+var pushBusy=false;
+function enablePush(){
+  var st=pushState();
+  if(st==="ios"||st==="inapp"||st==="denied"){ showPushGuide(st); return; }
+  if(st==="no"){ toast("Questo browser non riceve notifiche. Prova con Chrome o con Safari aggiornati."); return; }
+  if(pushBusy) return;
+  if(!me.name){ askName(enablePush); return; }
+  pushBusy=true; toast("Un attimo…");
+  /* il permesso va chiesto subito, nel tocco: iPhone non lo accetta dopo un'attesa */
+  var perm; try{ perm=Notification.permission==="granted"?"granted":Notification.requestPermission(); }catch(e){ perm=Promise.reject({code:"permesso"}); }
+  Promise.resolve(perm).then(function(r){
+    if(r!=="granted") throw {code:"perm-"+r};
+    return backend.push.enable(pushPrefs());
+  }).then(function(){
+    pushBusy=false; store.set(gkey("kfs_push"),"1"); toast("Notifiche attive: ti avviso io quando serve."); render(true);
+  },function(e){
+    pushBusy=false; var c=(e&&e.code)||"";
+    if(c==="perm-denied"){ render(true); showPushGuide("denied"); return; }
+    if(c==="perm-default"){ toast("Nessuna risposta: riprova quando vuoi."); return; }
+    toast("Non sono riuscito ad attivare le notifiche"+(c?" ("+c+")":"")+". Riprova tra poco.");
+  });
+}
+function setPushPref(k,on){
+  var p=pushPrefs(); p[k]=on; store.set(gkey("kfs_pushp"),JSON.stringify(p));
+  if(pushState()==="on") backend.push.setPrefs(p,true).catch(function(e){ toast(saveError(e)); });
+}
+function disablePush(){
+  store.set(gkey("kfs_push"),"0");
+  backend.push.setPrefs(pushPrefs(),false).then(function(){ toast("Notifiche spente su questo telefono."); },function(e){ toast(saveError(e)); });
+  render(true);
+}
+function showPushGuide(kind){
+  var m=$("modal"), steps;
+  if(kind==="ios") steps=["Apri KFS in Safari (non dentro WhatsApp: tocca i tre puntini o la bussola e scegli «Apri in Safari»).",
+    "Tocca il quadrato con la freccia in su, in basso al centro.","Scorri e scegli «Aggiungi alla schermata Home», poi «Aggiungi».",
+    "Apri KFS dalla nuova icona. Se ti chiede il nome scrivi lo stesso di sempre e conferma «sono sempre io».","Nella pagina «Io» tocca «Attiva le notifiche» e poi «Consenti»."];
+  else if(kind==="inapp") steps=["Tocca i tre puntini in alto a destra.","Scegli «Apri in Chrome» (o «Apri nel browser»).","Nella pagina «Io» tocca «Attiva le notifiche» e poi «Consenti»."];
+  else steps=["Tocca il lucchetto (o «aA» su iPhone) accanto all'indirizzo, oppure apri le impostazioni del browser.","Cerca «Notifiche» per questo sito e scegli «Consenti».","Torna su KFS e ricarica la pagina."];
+  m.textContent="";
+  m.append(h("div",{class:"card"},
+    h("h2",{text:kind==="ios"?"Notifiche su iPhone":(kind==="inapp"?"Aprila nel browser":"Notifiche bloccate")}),
+    h("p",{class:"note",style:"margin-bottom:10px",text:kind==="ios"?"Apple le consente solo alle app sulla schermata Home (iOS 16.4 o successivo). Ci vuole un minuto:":(kind==="inapp"?"Dentro WhatsApp le notifiche non funzionano.":"Le hai bloccate per KFS. Per riaccenderle:")}),
+    h("ol",{class:"steps"},steps.map(function(t){ return h("li",{text:t}); })),
+    h("button",{class:"btn primary",type:"button",style:"width:100%;margin-top:14px",onclick:function(){ m.hidden=true; }},"Ho capito")));
+  m.hidden=false;
+}
+function pushSection(v){
+  if(!backend.push) return;
+  var st=pushState(), p=pushPrefs();
+  v.append(h("h3",{id:"notifiche",text:"Notifiche"+(st==="on"?": attive":"")}));
+  v.append(h("p",{class:"legend",text:{
+    on:"Arrivano su questo telefono. Scegli di cosa vuoi sapere. Dalle 23 alle 8 KFS tace e ti scrive al mattino.",
+    off:"Ti avviso io: nuove proposte, ultimi posti, se si fa o salta, e ti ricordo l'appuntamento 7 e 3 giorni prima, il giorno stesso e 2 ore prima. Mai dalle 23 alle 8.",
+    denied:"Le hai bloccate per KFS su questo browser.",
+    ios:"Su iPhone le notifiche arrivano solo se KFS è sulla schermata Home (iOS 16.4 o successivo).",
+    inapp:"Hai aperto KFS dentro WhatsApp: da qui le notifiche non arrivano. Aprila nel browser.",
+    no:"Questo browser non riceve notifiche. Funzionano con Chrome su Android e con Safari su iPhone (dalla schermata Home)."}[st]}));
+  if(st==="off") v.append(h("button",{class:"btn primary",type:"button",style:"width:100%",onclick:enablePush},"Attiva le notifiche"));
+  if(st==="ios"||st==="inapp"||st==="denied") v.append(h("button",{class:"btn primary",type:"button",style:"width:100%",onclick:function(){ showPushGuide(st); }},st==="denied"?"Come riattivarle":"Come si fa"));
+  if(st==="on"){
+    v.append(h("ul",{class:"toggles"},PUSH_CATS.map(function(c){
+      return h("li",null,h("label",null,h("input",{type:"checkbox",checked:!!p[c[0]],onchange:function(e){ setPushPref(c[0],e.target.checked); }}),h("span",{text:c[1]})));
+    })));
+    v.append(h("div",{class:"row"},
+      h("button",{class:"btn",type:"button",onclick:function(){ backend.push.test().catch(function(){ toast("Non riesco a mostrare la prova: riattiva le notifiche."); }); }},"Mandami una prova"),
+      h("button",{class:"btn quiet",type:"button",onclick:disablePush},"Spegnile")));
+  }
+  v.append(h("p",{class:"legend",style:"margin-top:12px",text:"Per le attività confermate trovi anche «Calendario del telefono, con promemoria»: il calendario ti avvisa 7 e 3 giorni prima e il giorno stesso, anche senza notifiche."}));
+}
+/* invito ad accenderle, in cima all'agenda, finché non si accendono o non si dice «più tardi» */
+function pushNudge(v){
+  if(!backend.push||!me.name) return;
+  var st=pushState(); if(st!=="off"&&st!=="ios"&&st!=="inapp") return;
+  if(Date.now()<(+store.get("kfs_pushno")||0)) return;
+  v.append(h("div",{class:"pushnudge"},
+    h("b",{text:"Ti avviso io?"}),
+    h("span",{text:st==="ios"?"Su iPhone aggiungi KFS alla schermata Home: ti arrivano nuove proposte, ultimi posti, conferme e promemoria.":
+      (st==="inapp"?"Aprila nel browser e accendi le notifiche: nuove proposte, ultimi posti, conferme e promemoria.":"Accendi le notifiche: nuove proposte, ultimi posti, conferme e promemoria 7 e 3 giorni prima e il giorno stesso.")}),
+    h("div",{class:"row"},
+      h("button",{class:"btn primary",type:"button",onclick:function(){ if(st==="off") enablePush(); else showPushGuide(st); }},st==="off"?"Attiva":"Come si fa"),
+      h("button",{class:"btn quiet",type:"button",onclick:function(){ store.set("kfs_pushno",String(Date.now()+7*D1)); render(true); }},"Più tardi"))));
+}
+
+function renderMe(v){
+  var A=analyze(), s=A.U[myCid()]||{pres:0,orgDone:0,orgPts:0}, have=myBadges();
+  v.append(h("h2",null,h("small",{text:"La mia pagina"}),me.name||"Chi sei?"));
+  if(!me.name) v.append(h("button",{class:"btn primary",type:"button",style:"margin-bottom:28px",onclick:function(){askName();}},"Firma l'agenda"));
+  v.append(h("div",{class:"stats"},
+    [[s.pres,"presenze"],[s.orgDone,"attività organizzate"],[s.orgPts,"punti da organizzatore"],[A.streak,A.streak===1?"settimana di fila del gruppo":"settimane di fila del gruppo"]].map(function(x){
+      return h("div",null,h("b",{text:x[0]}),h("span",{text:x[1]})); })));
+  var got=BADGES.filter(function(b){return have[b.k]||(s[b.k]||0)>=b.n;}).length;
+  v.append(h("h3",{text:"Timbri: "+got+" su "+BADGES.length}));
+  v.append(h("ul",{class:"badges"},BADGES.map(function(b,ix){
+    var val=Math.min(s[b.k]||0,b.n), on=have[b.k]||val>=b.n;
+    return h("li",{class:on?"on":""},
+      h("span",{class:"seal",style:"transform:rotate("+[-7,5,-3,8,-5,4,-8,6][ix%8]+"deg)"},h("span",{text:b.name})),
+      h("span",{class:"how",text:on?"Conquistato":b.how+(b.n>1?" ("+val+"/"+b.n+")":"")}));
+  })));
+
+  if(backend.shared){
+    var gl=myGroups(), maker=store.get("kfs_maker")||"";
+    if(gl.length>1){
+      v.append(h("h3",{text:"Le tue comitive"}));
+      v.append(h("ul",{class:"log"},gl.map(function(x){ var cur=x.g===GID; return h("li",null,h("span",{text:(x.name||"La prima comitiva")+(cur?" (sei qui)":"")}),cur?h("span",{text:""}):h("a",{href:groupLink(x.g,x.k),text:"apri"})); })));
+    }
+    if(maker){
+      v.append(h("h3",{text:"Altre comitive"}));
+      v.append(h("p",{class:"legend",text:"Con questo link un amico crea la sua comitiva, separata dalla tua. Mandalo solo a chi vuoi: chi lo riceve può crearne quante ne vuole."}));
+      v.append(h("div",{class:"row"},
+        h("a",{class:"btn",target:"_blank",rel:"noopener noreferrer",href:wa("Vuoi KFS anche per la tua comitiva? È l'agenda di gruppo per proporre uscite, segnare chi c'è e sfidarsi a chi organizza meglio. Gratis, niente da installare.\nCreala da qui: "+baseUrl()+"?crea="+encodeURIComponent(maker))},"Manda il link per creare"),
+        h("a",{class:"btn quiet",href:baseUrl()+"?crea="+encodeURIComponent(maker)},"Crea un'altra comitiva")));
+    }
+    pushSection(v);
+    v.append(h("h3",{text:"Fai entrare gli amici"}));
+    v.append(h("p",{class:"legend",text:"Il link di invito contiene la parola d'ordine del gruppo: chi lo apre entra direttamente."}));
+    v.append(h("a",{class:"btn primary",style:"width:100%",target:"_blank",rel:"noopener noreferrer",href:wa("Entra in KFS · ke facciamo stasera?\nL'agenda del gruppo per proporre e decidere cosa fare: "+appLink())},"Manda l'invito su WhatsApp"));
+    v.append(h("h3",{text:"Non perdere il profilo"}));
+    if(backend.isSaved()) v.append(h("p",{class:"legend",text:"Profilo salvato con Google. Su un altro telefono o browser, entra con lo stesso account e ritrovi presenze e timbri."}));
+    else {
+      v.append(h("p",{class:"legend",text:"Adesso il tuo profilo vive solo in questo browser. Se apri KFS da un altro telefono, dalla schermata Home o cancelli i dati, risulti una persona nuova. Collegalo a Google una volta e lo ritrovi ovunque."}));
+      v.append(h("button",{class:"btn",type:"button",style:"width:100%",onclick:function(){ google(false); }},"Salva il profilo con Google"));
+    }
+  }
+  v.append(h("button",{class:"btn",type:"button",style:"width:100%;margin-top:28px",onclick:openHelp},"Hai un dubbio? Chiedi all'aiuto"));
+  v.append(h("h3",{text:"Tienila a portata di dito"}));
+  v.append(h("p",{class:"legend",text:(backend.shared&&!backend.isSaved()?"Prima salva il profilo qui sopra. Poi apri":"Apri")+" il menu del browser e scegli «Aggiungi a schermata Home»: KFS si apre come un'app"+(isIOS()?" e può mandarti le notifiche.":".")}));
+  v.append(h("button",{class:"btn quiet",type:"button",onclick:function(){askName();}},"Cambia il nome"));
+}
+function google(atGate,errEl){
+  backend.linkGoogle().then(function(r){
+    if(r.switched){ location.reload(); return; }
+    if(atGate){ if(errEl){ errEl.textContent="Questo account Google non ha ancora un profilo KFS: serve prima l'invito."; errEl.hidden=false; } }
+    else { toast("Profilo salvato con Google."); render(true); }
+  }).catch(function(e){
+    var m=e&&e.code==="auth/popup-closed-by-user"?"Accesso annullato.":"Accesso con Google non riuscito. Se sei dentro WhatsApp, apri KFS in Safari o Chrome e riprova.";
+    if(errEl){ errEl.textContent=m; errEl.hidden=false; } else toast(m);
+  });
+}
+
+/* --- nome e invito --- */
+function askName(then){
+  var m=$("modal"), input=h("input",{id:"n-name",type:"text",maxLength:24,value:me.name,autocomplete:"given-name",placeholder:"Come ti chiamano nel gruppo"});
+  m.textContent="";
+  m.append(h("form",{class:"card",onsubmit:function(e){
+    e.preventDefault(); var n=input.value.trim(); if(n.length<2){ input.focus(); return; }
+    me.name=n; store.set("kfs_name",n); m.hidden=true; setHeader();
+    backend.saveProfile(n,[]).catch(function(){});
+    if(openId||tab!=="proponi") render(true); if(then) then();
+    setTimeout(askTwin,1200);
+  }},
+    h("h2",{text:"Firma l'agenda"}),
+    h("p",{class:"note",style:"margin-bottom:14px",text:"Il nome che vedranno gli altri."}),
+    h("div",{class:"field"},h("label",{for:"n-name",text:"Il tuo nome"}),input),
+    h("div",{class:"row"},
+      h("button",{class:"btn quiet",type:"button",onclick:function(){m.hidden=true;}},"Dopo"),
+      h("button",{class:"btn primary",type:"submit"},"Fatto"))));
+  m.hidden=false; setTimeout(function(){ try{input.focus();}catch(e){} },50);
+}
+/* stesso nome di un altro profilo: chiedo se è la stessa persona e, se sì, unisco gli accessi */
+function findTwin(){
+  if(!me.name||!me.id||!people[me.id]) return null;
+  var mine=myCid(), key=me.name.trim().toLowerCase(), no={}, id;
+  try{ no=JSON.parse(store.get("kfs_twin_no")||"{}")||{}; }catch(e){}
+  for(id in people){ var p=people[id]; if(!p||!p.name) continue; var c=canon(id); if(c===mine||no[c]) continue; if(p.name.trim().toLowerCase()===key) return c; }
+  return null;
+}
+function askTwin(){
+  var c=findTwin(), m=$("modal"); if(!c||!m.hidden) return;
+  m.textContent="";
+  m.append(h("div",{class:"card"},
+    h("h2",{text:"C'è già «"+me.name+"»"}),
+    h("p",{class:"note",style:"margin-bottom:16px",text:"Nel gruppo c'è già qualcuno con questo nome. Sei sempre tu, da un altro telefono o browser? Se sì unisco i due accessi: iscrizioni, presenze e timbri diventano uno solo."}),
+    h("div",{class:"stack",style:"margin-top:0"},
+      h("button",{class:"btn primary",type:"button",onclick:function(){
+        m.hidden=true;
+        backend.saveProfile(me.name,[],c).then(function(){ toast("Fatto: ora per l'agenda sei una persona sola."); },function(e){ toast(saveError(e)); });
+      }},"Sì, sono sempre io"),
+      h("button",{class:"btn quiet",type:"button",onclick:function(){
+        var no={}; try{ no=JSON.parse(store.get("kfs_twin_no")||"{}")||{}; }catch(e){}
+        no[c]=1; store.set("kfs_twin_no",JSON.stringify(no)); m.hidden=true;
+        toast("Va bene. Per distinguervi aggiungi un'iniziale al nome, dalla pagina Io.");
+      }},"No, sono un'altra persona"))));
+  m.hidden=false;
+}
+function showCreate(hasGroup){
+  var m=$("modal"), st={name:"",me:me.name,code:"kfs-"+Math.random().toString(36).slice(2,8)}, busy=false;
+  var err=h("p",{class:"err",role:"alert",hidden:true});
+  function inp(id,k,ph,max,extra){ var o={id:id,type:"text",maxLength:max,value:st[k]||"",placeholder:ph,oninput:function(e){ st[k]=e.target.value; }}; if(extra) o.autocapitalize="none"; return h("input",o); }
+  m.textContent="";
+  m.append(h("form",{class:"card tall",noValidate:true,onsubmit:function(e){
+    e.preventDefault(); if(busy) return;
+    var name=(st.name||"").trim(), mine=(st.me||"").trim(), code=(st.code||"").trim();
+    function fail(t){ err.textContent=t; err.hidden=false; }
+    if(name.length<2) return fail("Dai un nome alla comitiva.");
+    if(mine.length<2) return fail("Scrivi come ti chiamano nella comitiva.");
+    if(code.length<4||/\s/.test(code)) return fail("La parola d'ordine deve avere almeno 4 caratteri, senza spazi.");
+    busy=true;
+    backend.createGroup(name.slice(0,40),code.slice(0,40),Q.crea,mine.slice(0,24)).then(function(gid){
+      me.name=mine.slice(0,24); store.set("kfs_name",me.name); store.set("kfs_code_"+gid,code);
+      location.href=groupLink(gid,code);
+    }).catch(function(e){ busy=false; fail(e&&e.code==="permission-denied"?"Questo link per creare comitive non è valido o non è più attivo. Chiedine uno nuovo a chi te l'ha mandato.":saveError(e)); });
+  }},
+    h("h2",{text:"Crea la tua comitiva"}),
+    h("p",{class:"note",style:"margin-bottom:14px",text:"Un'agenda tutta vostra: proposte, risposte e contest separati dalle altre comitive."}),
+    field("c-name","Nome della comitiva",inp("c-name","name","I soliti del giovedì",40)),
+    field("c-me","Il tuo nome",inp("c-me","me","Come ti chiamano",24)),
+    field("c-code","Parola d'ordine",inp("c-code","code","almeno 4 caratteri",40,true),"Finisce nel link di invito: chi lo riceve entra direttamente."),
+    err,
+    h("div",{class:"stack",style:"margin-top:0"},
+      h("button",{class:"btn primary",type:"submit"},"Crea la comitiva"),
+      hasGroup||store.get("kfs_groups")?h("a",{class:"btn quiet",href:groupLink(GID,store.get(gkey("kfs_code"))||"")},"Torna alla mia agenda"):null)));
+  m.hidden=false;
+}
+/* L'assistente: risposte pronte sull'uso di KFS, senza intelligenza artificiale e senza costi. */
+var HELP=[
+  {q:"Come propongo un'attività?",k:"proporre propongo proposta nuova creare organizzare organizzo attivita evento pizzata cena aperitivo",a:"Tocca «Proponi» in basso. Servono una foto, il titolo, due righe di descrizione, il luogo con l'indirizzo, l'ora di inizio e di fine e il costo a testa (0 se è gratis). Poi scegli il periodo, la scadenza delle iscrizioni e quante persone servono. Le scorciatoie «Stasera», «Nel weekend» e «La prossima settimana» compilano le date per te.",go:"proponi"},
+  {q:"Come modifico una mia proposta?",k:"modificare modifica cambiare cambio correggere sbagliato sbagliata data date giorno orario ora luogo foto spostare rinviare rimandare titolo minimo massimo scadenza mia",a:"Apri la tua proposta e tocca «Modifica la proposta». Finché le iscrizioni sono aperte puoi cambiare tutto: foto, titolo, luogo, orari, costo, date, scadenza e numeri. Chi ha già risposto vede la novità, e i cambi a date, scadenza e numeri restano scritti nella proposta. Dopo la scadenza puoi ancora correggere la scheda e mettere un avviso."},
+  {q:"Come segno quando ci sono?",k:"iscriversi iscrivo iscritto iscrizione registrarsi registra segnare segno disponibilita giorni calendario partecipare ci sono",a:"Apri la proposta e tocca i giorni in cui sei libero, poi «Salva la mia disponibilità». Se il giorno è uno solo bastano «Ci sono» o «Non posso». Il cerchio rosso indica il giorno con più adesioni: è quello che conta per raggiungere il minimo."},
+  {q:"Come mi tolgo da un'attività?",k:"togliere togliermi tolgo cancellare cancellarmi iscrizione vengo piu rinunciare ritirarmi",a:"Apri la proposta, togli i giorni che avevi segnato e tocca «Togli la mia iscrizione». Per un giorno solo tocca «Ci sei (tocca per toglierti)». Si può fare fino alla scadenza delle iscrizioni."},
+  {q:"Quando si fa o salta un'attività?",k:"annullata annullato salta saltata saltato minimo scadenza timer conferma confermata si fa",a:"Allo scadere del timer conta il giorno con più adesioni. Se lì si raggiunge il minimo, l'attività si fa e compare il timbro «Si fa» con la data. Altrimenti viene annullata e l'organizzatore perde 20 punti nel contest."},
+  {q:"Come funziona il contest?",k:"contest punti classifica vincere premio mese organizzatore",a:"Ogni mese c'è una classifica degli organizzatori: +50 se l'attività si fa, +4 per ogni partecipante (fino a 40), fino a +30 se il minimo si raggiunge in fretta, fino a +20 dal voto di chi c'era, −20 se viene annullata. C'è anche la classifica dei più presenti: +10 a presenza e +5 se sei tra i primi a far scattare il minimo.",go:"contest"},
+  {q:"Dove si discute di una proposta?",k:"chat chatta chattare messaggi messaggio scrivere domanda discutere parlare whatsapp commenti",a:"Dentro la proposta, nella sezione «Se ne parla qui». Le domande restano attaccate all'attività e le leggono tutti; le novità compaiono segnate sulla polaroid. Su WhatsApp basta il riepilogo."},
+  {q:"Come invito gli amici?",k:"invitare invito amici link parola d'ordine entrare",a:"Vai nella pagina «Io» e tocca «Manda l'invito su WhatsApp». Il link contiene già la parola d'ordine della comitiva: chi lo apre entra direttamente.",go:"io"},
+  {q:"Ho cambiato telefono o non ritrovo il mio profilo",k:"profilo perso telefono nuovo browser doppio due volte nome sparito sparita iscrizioni ritrovo",a:"Ogni telefono e ogni browser per l'app è un accesso diverso. Se firmi con lo stesso nome, l'app ti chiede «Sei sempre tu?»: rispondi sì e i due accessi diventano una persona sola. Per non perdere mai il profilo, nella pagina «Io» tocca «Salva il profilo con Google». Consiglio: apri il link in Safari o Chrome, non dentro WhatsApp."},
+  {q:"Come pago la quota?",k:"pagare pago pagamento quota soldi paypal costo versare",a:"Se l'organizzatore ha inserito il suo link PayPal, nella proposta trovi «Versa la quota». I soldi vanno direttamente a lui: KFS non li tocca."},
+  {q:"Come attivo le notifiche?",k:"notifiche notifica avvisi avviso avvisare promemoria ricordare ricordami allerta alert suono telefono campanella",a:"Vai nella pagina «Io» e tocca «Attiva le notifiche», poi «Consenti». Ti arrivano nuove proposte, ultimi posti, conferme e annullamenti, e i promemoria 7 e 3 giorni prima, il giorno stesso e 2 ore prima. Scegli tu quali tenere. Su iPhone prima aggiungi KFS alla schermata Home (serve iOS 16.4 o successivo). Dalle 23 alle 8 KFS tace.",go:"io"},
+  {q:"Non mi arrivano le notifiche",k:"notifiche arrivano arriva ricevo silenzio bloccate iphone android funzionano",a:"Controlla nella pagina «Io» che le notifiche risultino attive e tocca «Mandami una prova». Su iPhone devi aprire KFS dall'icona sulla schermata Home, non da Safari o da WhatsApp. Se le avevi bloccate, riaccendile dalle impostazioni del sito nel browser. Gli avvisi partono ogni 15 minuti, mai di notte.",go:"io"},
+  {q:"Come la tengo sulla schermata Home?",k:"installare app home icona schermata",a:"Apri KFS in Safari o Chrome, tocca il menu del browser (su iPhone il quadrato con la freccia) e scegli «Aggiungi a schermata Home». Si aprirà come un'app."},
+  {q:"Come creo una comitiva per altri amici?",k:"comitiva gruppo nuova altra creare altri amici",a:"Serve il link per creare comitive, che dà chi gestisce KFS. Una volta creata, la nuova comitiva ha agenda, membri e contest separati. Per passare da una comitiva all'altra, nella pagina «Io» trovi «Le tue comitive»."},
+  {q:"Non riesco a salvare / vedo un errore",k:"errore non funziona salvare salva bloccato problema rifiutato",a:"Prova così: chiudi KFS, riaprila dal link di invito e riprova. Controlla che data e ora del telefono siano impostate in automatico. Se vedi «C'è una versione nuova», toccalo. Se il problema resta, fai uno screenshot e mandalo a chi gestisce l'app."}
+];
+function norm(t){ return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," "); }
+var STOP=" come cosa che chi per una uno del della delle dei mia mio tua tuo sono posso puoi non con nel nella alla allo gli dove quando perche faccio fare fa app kfs ";
+function helpMatch(t){
+  var w=norm(t).split(/\s+/).filter(function(x){ return x.length>2&&STOP.indexOf(" "+x+" ")<0; }), best=null, bs=0;
+  HELP.forEach(function(it){ var hay=norm(it.q+" "+it.k), sc=0; w.forEach(function(x){ if(hay.indexOf(x)>-1) sc+=x.length>3?2:1; else if(x.length>5&&hay.indexOf(x.slice(0,5))>-1) sc+=1; else if(x.length>4&&hay.indexOf(x.slice(0,4))>-1) sc+=1; }); if(sc>bs){ bs=sc; best=it; } });
+  return bs>=2?best:null;
+}
+var helpLog=[];
+function openHelp(){
+  var m=$("modal"), list=h("div",{class:"chatlog"}), input=h("input",{id:"h-q",type:"text",maxLength:120,placeholder:"Scrivi la tua domanda",autocomplete:"off"});
+  function bubble(who,text,it){
+    var b=h("div",{class:"bubble "+who},text);
+    if(it&&it.go) b.append(h("button",{class:"link",type:"button",style:"display:block;padding-top:6px",onclick:function(){ m.hidden=true; go(it.go); }},"Portami lì"));
+    list.append(b); list.scrollTop=list.scrollHeight;
+  }
+  function answer(it,asked){
+    helpLog.push(asked);
+    bubble("me",asked);
+    setTimeout(function(){ bubble("bot",it?it.a:"Questa non la so. Prova con altre parole, oppure scegli tra le domande qui sotto. Se è un problema, fai uno screenshot e mandalo a chi gestisce l'app.",it); },250);
+  }
+  m.textContent="";
+  m.append(h("div",{class:"card tall help"},
+    h("div",{class:"helphead"},h("h2",{text:"Aiuto"}),h("button",{class:"link",type:"button",onclick:function(){ m.hidden=true; }},"Chiudi")),
+    list,
+    h("div",{class:"chips",style:"margin:10px 0 12px"},HELP.slice(0,8).map(function(it){ return h("button",{type:"button",class:"chip",onclick:function(){ answer(it,it.q); }},it.q); })),
+    h("form",{class:"inline",style:"margin:0",onsubmit:function(e){ e.preventDefault(); var t=input.value.trim(); if(!t) return; input.value=""; answer(helpMatch(t),t); }},
+      h("label",{class:"sr",for:"h-q",text:"La tua domanda"}),input,h("button",{class:"btn primary",type:"submit"},"Chiedi"))));
+  bubble("bot","Ciao"+(me.name?" "+me.name:"")+"! Sono l'aiuto di KFS. Scegli una domanda o scrivi la tua.");
+  m.hidden=false;
+}
+function showGate(msg){
+  var m=$("modal"), input=h("input",{id:"g-code",type:"text",maxLength:40,autocomplete:"off",autocapitalize:"none",placeholder:"Parola d'ordine"});
+  var err=h("p",{class:"err",role:"alert",hidden:!msg,text:msg||""});
+  m.textContent="";
+  m.append(h("form",{class:"card",onsubmit:function(e){
+    e.preventDefault(); var c=input.value.trim(); if(!c){ input.focus(); return; }
+    backend.join(c,me.name).then(function(){ store.set(gkey("kfs_code"),c); m.hidden=true; enter(); })
+      .catch(function(){ err.textContent="Questa parola d'ordine non apre l'agenda. Controlla come è scritta, maiuscole comprese."; err.hidden=false; });
+  }},
+    h("h2",{text:"Serve l'invito"}),
+    h("p",{class:"note",style:"margin-bottom:14px",text:"Questa agenda è di un gruppo di amici. Apri il link di invito che ti hanno mandato, oppure scrivi la parola d'ordine."}),
+    h("div",{class:"field"},h("label",{for:"g-code",text:"Parola d'ordine"}),input),
+    err,
+    h("div",{class:"stack",style:"margin-top:0"},
+      h("button",{class:"btn primary",type:"submit"},"Entra"),
+      h("button",{class:"btn quiet",type:"button",onclick:function(){ google(true,err); }},"Ho già un profilo: entra con Google"))));
+  m.hidden=false;
+}
+
+/* ---------- avvio ---------- */
+document.querySelectorAll(".tabs button").forEach(function(b){ b.addEventListener("click",function(){ go(b.dataset.tab); }); });
+$("who").addEventListener("click",function(){ askName(); });
+$("help").addEventListener("click",openHelp);
+setHeader(); render();
+
+var lastOpen=-1;
+setInterval(function(){
+  document.querySelectorAll("[data-deadline]").forEach(function(el){
+    var ms=+el.dataset.deadline;
+    el.textContent=(el.dataset.prefix!=null?el.dataset.prefix:"chiude tra ")+countdown(ms)+(el.dataset.suffix||"");
+  });
+  var now=Date.now(), n=events.filter(function(e){return e.deadline>now;}).length;
+  if(lastOpen!==-1&&n!==lastOpen){ draft=null; refresh(); }
+  lastOpen=n;
+},1000);
+/* a mezzanotte, o quando si torna sull'app dopo ore, la data in testata e gli stati si aggiornano */
+var shownDay=toISO(new Date());
+document.addEventListener("visibilitychange",function(){ if(!document.hidden&&toISO(new Date())!==shownDay){ shownDay=toISO(new Date()); setHeader(); refresh(); } });
+
+function banner(text,strong){ var b=$("banner"); b.hidden=false; b.textContent=""; if(strong) b.append(h("b",{text:strong+" "})); b.append(text); }
+if(!backend.shared) banner("Quello che scrivi resta su questo telefono: per condividerla col gruppo va collegato l'archivio.","Modalità prova.");
+var slow=setTimeout(function(){ if(!loaded) banner("L'agenda non risponde. Controlla la connessione e riapri la pagina."); },12000);
+var hashDone=false;
+function enter(){
+  rememberGroup(""); fixUrl(backend.code());
+  if(pushState()==="on") backend.push.refresh(pushPrefs()).catch(function(){});
+  backend.groupName().then(function(n){ if(n){ groupTitle=n; rememberGroup(n); setHeader(); } });
+  var firstPeople=true;
+  backend.subscribePeople(function(map){
+    people=map;
+    if(firstPeople){
+      firstPeople=false;
+      /* il nome già salvato nel profilo vale anche se il telefono l'ha dimenticato */
+      if(!me.name){ var nm=(people[me.id]&&people[me.id].name)||nameOf(me.id,""); if(nm&&nm!=="?"){ me.name=nm; store.set("kfs_name",nm); setHeader(); } else askName(); }
+    }
+    if(loaded) refresh();
+    if(me.name) askTwin();
+  });
+  backend.subscribe(function(list){
+    clearTimeout(slow); events=list;
+    var first=!loaded; loaded=true;
+    var m=/^#e-([\w-]+)$/.exec(location.hash);
+    if(first&&m&&!hashDone){ hashDone=true; if(byId(m[1])){ openEvent(m[1]); return; } }
+    if(first) render(); else refresh();
+    syncBadges();
+  },function(){ banner("Non riesco a leggere l'agenda condivisa. Controlla le regole di Firestore e la connessione."); });
+  backend.subscribeIdeas(function(list){ ideas=list; if(loaded&&tab==="idee"&&!openId) refresh(); });
+  var last=+store.get("kfs_touch")||0;
+  if(me.name&&Date.now()-last>12*H1){ store.set("kfs_touch",String(Date.now())); backend.saveProfile(me.name,[]).catch(function(){}); }
+  checkVersion();
+}
+/* chi tiene l'app aperta da ore vede quando esce una versione nuova */
+var APP_VERSION=8;
+function checkVersion(){
+  if(!backend.shared||typeof fetch!=="function") return;
+  fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){
+    var m=/var APP_VERSION=(\d+)/.exec(t);
+    if(m&&+m[1]>APP_VERSION){ var b=$("banner"); b.hidden=false; b.textContent=""; b.append(h("b",{text:"C'è una versione nuova di KFS. "}),h("button",{class:"link",type:"button",style:"padding:0;font-size:13px",onclick:function(){ location.reload(); }},"Tocca qui per aggiornare")); }
+  }).catch(function(){});
+}
+document.addEventListener("visibilitychange",function(){ if(!document.hidden&&loaded) checkVersion(); });
+backend.init().then(function(res){
+  me.id=res.uid;
+  if(Q.crea&&backend.shared){ clearTimeout(slow); store.set("kfs_maker",Q.crea); showCreate(res.member); return; }
+  if(res.member){ enter(); return; }
+  clearTimeout(slow);
+  var k=Q.k||store.get(gkey("kfs_code"))||"";
+  if(!k){ showGate(); return; }
+  backend.join(k,me.name).then(function(){ store.set(gkey("kfs_code"),k); enter(); }).catch(function(){ showGate("Il link di invito non è più valido. Chiedine uno nuovo al gruppo."); });
+}).catch(function(){
+  clearTimeout(slow);
+  banner("Collegamento all'archivio non riuscito. Controlla la configurazione Firebase e che l'accesso anonimo sia attivo.");
+});
+})();
+
+</script>
+</body>
+</html>
