@@ -11,6 +11,10 @@ on:
         description: "Solo prova: mostra cosa manderebbe, senza spedire niente"
         type: boolean
         default: true
+      prova_a:
+        description: "Manda solo una notifica di prova a questa persona (scrivi il nome come in KFS)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -40,6 +44,7 @@ jobs:
           APP_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
           TZ: Europe/Rome
           DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.prova && '1' || '' }}
+          PROVA_A: ${{ inputs.prova_a }}
         run: node notify.mjs
       # GitHub spegne i lavori programmati dopo 60 giorni senza novità nel repository:
       # una volta al mese il motore lascia un segno e resta acceso.

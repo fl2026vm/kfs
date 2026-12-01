@@ -7,7 +7,7 @@ process.env.TZ = "Europe/Rome";
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
-import { plan, route, D1 } from "./core.mjs";
+import { plan, route, group, D1 } from "./core.mjs";
 
 const DRY = !!process.env.DRY;
 const APP_URL = (process.env.APP_URL || "").replace(/\/?$/, "/");
@@ -75,6 +75,22 @@ async function deliver(msgs) {
 
 const groups = [""];
 (await db.collection("kfs_g").listDocuments()).forEach(ref => groups.push(ref.id));
+
+/* prova dal motore: PROVA_A=Nome manda una notifica a tutti i telefoni di quella persona, e basta */
+if (process.env.PROVA_A) {
+  const want = process.env.PROVA_A.trim().toLowerCase(); let n = 0;
+  for (const gid of groups) {
+    const g = await loadGroup(gid), G = group(g.people);
+    const mine = g.subs.filter(s => G.nameOf(s.uid).trim().toLowerCase() === want);
+    if (!mine.length) continue;
+    const r = await deliver(mine.map(s => ({ ref: s.ref, token: s.token, cat: "prova", title: "KFS · prova dal motore",
+      body: "Funziona! Da qui arriveranno nuove proposte, ultimi posti, conferme e promemoria.", link: APP_URL + "?g=" + g.gk, tag: "prova" })));
+    n += r.ok; console.log("[" + g.gk + "]", mine.length, "telefoni di", process.env.PROVA_A, "· spediti", r.ok, "· non riusciti", r.bad);
+  }
+  console.log(n ? "Prova spedita." : "Nessun telefono con le notifiche accese per " + process.env.PROVA_A + ".");
+  process.exit(0);
+}
+
 let total = 0;
 for (const gid of groups) {
   const g = await loadGroup(gid);
