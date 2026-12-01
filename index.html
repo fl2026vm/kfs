@@ -1596,7 +1596,7 @@ function renderContest(v){
 
 /* --- la mia pagina --- */
 /* ---------- notifiche sul telefono ----------
-   Le manda il motore (GitHub Actions, ogni 15 minuti) con Firebase Cloud Messaging. Qui si accendono e si scelgono.
+   Le manda il motore (GitHub Actions, a intervalli regolari) con Firebase Cloud Messaging. Qui si accendono e si scelgono.
    Su iPhone funzionano solo con KFS aggiunta alla schermata Home (iOS 16.4 o successivo). */
 var PUSH_CATS=[
   ["new","Nuove proposte",true],
@@ -1712,7 +1712,7 @@ function pushNudge(v){
 
 /* ---------- avvisi del fondatore ----------
    Il fondatore scrive un messaggio e sceglie a chi: tutti, chi partecipa a una proposta, una persona.
-   Va in coda su Firebase e lo spedisce il motore entro 15 minuti. A tutto il gruppo al massimo uno al giorno.
+   Va in coda su Firebase e lo spedisce il motore al giro successivo. A tutto il gruppo al massimo uno al giorno.
    Nella prima comitiva serve il codice fondatore (quello dei link per creare comitive); nelle altre basta averla creata. */
 function founderKey(){ return store.get("kfs_maker")||""; }
 function isFounder(){ return !!founderKey()||store.get(gkey("kfs_founder"))==="1"; }
@@ -1720,7 +1720,7 @@ function quietNow(){ var hr=new Date().getHours(); return hr>=23||hr<8; }
 function noticeStatus(n){
   if(n.status==="sent") return "Mandato "+fmtWhenShort(n.sentAt)+(n.people?": arrivato a "+n.people+(n.people===1?" persona":" persone"):": nessuno dei destinatari ha le notifiche accese");
   if(n.status==="skipped") return n.reason==="limite"?"Non mandato: quel giorno c'era già un avviso a tutto il gruppo":"Non mandato: destinatari non trovati";
-  return n.urgent||!quietNow()?"In coda: parte entro 15 minuti":"In coda: parte alle 8 (di notte KFS tace)";
+  return n.urgent||!quietNow()?"In coda: parte al prossimo invio automatico":"In coda: parte alle 8 (di notte KFS tace)";
 }
 function fmtWhenShort(ms){ return ms?fmt(new Date(ms),{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""; }
 function noticeSection(v){
@@ -1730,7 +1730,7 @@ function noticeSection(v){
     return;
   }
   v.append(h("h3",{id:"avvisi",text:"Avvisi del fondatore"}));
-  v.append(h("p",{class:"legend",text:"Scrivi tu cosa arriva sul telefono: a tutto il gruppo, a chi partecipa a una proposta o a una persona. Parte entro 15 minuti; a tutto il gruppo al massimo un avviso al giorno."}));
+  v.append(h("p",{class:"legend",text:"Scrivi tu cosa arriva sul telefono: a tutto il gruppo, a chi partecipa a una proposta o a una persona. Parte al prossimo invio automatico; a tutto il gruppo al massimo un avviso al giorno."}));
   v.append(h("button",{class:"btn primary",type:"button",style:"width:100%",onclick:function(){ showNotice(); }},"Scrivi un avviso"));
   var box=h("ul",{class:"notices"}); v.append(box);
   backend.myNotices().then(function(list){
@@ -1778,7 +1778,7 @@ function showNotice(){
     var n={title:title.slice(0,60),body:body.slice(0,240),to:st.to,ref:st.to==="event"?st.ev:(st.to==="person"?st.person:""),urgent:!!st.urgent,byName:(me.name||"").slice(0,40),key:founderKey()};
     var check=st.to==="all"?backend.myNotices().then(function(list){ var today=toISO(new Date()); if(list.some(function(x){ return x.to==="all"&&x.status!=="skipped"&&toISO(new Date(x.createdAt))===today; })) throw {code:"limite"}; }):Promise.resolve();
     check.then(function(){ return backend.sendNotice(n); }).then(function(){
-      m.hidden=true; toast(st.urgent||!quietNow()?"Avviso in coda: parte entro 15 minuti.":"Avviso in coda: parte alle 8."); render(true);
+      m.hidden=true; toast(st.urgent||!quietNow()?"Avviso in coda: parte al prossimo invio automatico.":"Avviso in coda: parte alle 8."); render(true);
     }).catch(function(e){
       busy=false; var c=e&&e.code;
       if(c==="limite") return fail("Oggi hai già mandato un avviso a tutto il gruppo. Riprova domani, oppure scrivi a chi partecipa a una proposta.");
@@ -1943,8 +1943,8 @@ var HELP=[
   {q:"Ho cambiato telefono o non ritrovo il mio profilo",k:"profilo perso telefono nuovo browser doppio due volte nome sparito sparita iscrizioni ritrovo",a:"Ogni telefono e ogni browser per l'app è un accesso diverso. Se firmi con lo stesso nome, l'app ti chiede «Sei sempre tu?»: rispondi sì e i due accessi diventano una persona sola. Per non perdere mai il profilo, nella pagina «Io» tocca «Salva il profilo con Google». Consiglio: apri il link in Safari o Chrome, non dentro WhatsApp."},
   {q:"Come pago la quota?",k:"pagare pago pagamento quota soldi paypal costo versare",a:"Se l'organizzatore ha inserito il suo link PayPal, nella proposta trovi «Versa la quota». I soldi vanno direttamente a lui: KFS non li tocca."},
   {q:"Come attivo le notifiche?",k:"notifiche notifica avvisi avviso avvisare promemoria ricordare ricordami allerta alert suono telefono campanella",a:"Vai nella pagina «Io» e tocca «Attiva le notifiche», poi «Consenti». Ti arrivano nuove proposte, ultimi posti, conferme e annullamenti, e i promemoria 7 e 3 giorni prima, il giorno stesso e 2 ore prima. Scegli tu quali tenere. Su iPhone prima aggiungi KFS alla schermata Home (serve iOS 16.4 o successivo). Dalle 23 alle 8 KFS tace.",go:"io"},
-  {q:"Come mando un avviso a tutto il gruppo?",k:"avviso avvisare messaggio tutti gruppo notifica personalizzata scrivere annuncio comunicazione fondatore broadcast",a:"Gli avvisi scritti a mano li manda il fondatore della comitiva: nella pagina «Io», sezione «Avvisi del fondatore», tocca «Scrivi un avviso» e scegli a chi (tutto il gruppo, chi partecipa a una proposta, una persona). Parte entro 15 minuti; a tutto il gruppo al massimo uno al giorno. Per parlare di una proposta usa i bigliettini: arrivano a chi partecipa.",go:"io"},
-  {q:"Non mi arrivano le notifiche",k:"notifiche arrivano arriva ricevo silenzio bloccate iphone android funzionano",a:"Controlla nella pagina «Io» che le notifiche risultino attive e tocca «Mandami una prova». Su iPhone devi aprire KFS dall'icona sulla schermata Home, non da Safari o da WhatsApp. Se le avevi bloccate, riaccendile dalle impostazioni del sito nel browser. Gli avvisi partono ogni 15 minuti, mai di notte.",go:"io"},
+  {q:"Come mando un avviso a tutto il gruppo?",k:"avviso avvisare messaggio tutti gruppo notifica personalizzata scrivere annuncio comunicazione fondatore broadcast",a:"Gli avvisi scritti a mano li manda il fondatore della comitiva: nella pagina «Io», sezione «Avvisi del fondatore», tocca «Scrivi un avviso» e scegli a chi (tutto il gruppo, chi partecipa a una proposta, una persona). Parte al prossimo invio automatico; a tutto il gruppo al massimo uno al giorno. Per parlare di una proposta usa i bigliettini: arrivano a chi partecipa.",go:"io"},
+  {q:"Non mi arrivano le notifiche",k:"notifiche arrivano arriva ricevo silenzio bloccate iphone android funzionano",a:"Controlla nella pagina «Io» che le notifiche risultino attive e tocca «Mandami una prova». Su iPhone devi aprire KFS dall'icona sulla schermata Home, non da Safari o da WhatsApp. Se le avevi bloccate, riaccendile dalle impostazioni del sito nel browser. Gli avvisi partono a intervalli regolari, mai di notte.",go:"io"},
   {q:"Come la tengo sulla schermata Home?",k:"installare app home icona schermata",a:"Apri KFS in Safari o Chrome, tocca il menu del browser (su iPhone il quadrato con la freccia) e scegli «Aggiungi a schermata Home». Si aprirà come un'app."},
   {q:"Come creo una comitiva per altri amici?",k:"comitiva gruppo nuova altra creare altri amici",a:"Serve il link per creare comitive, che dà chi gestisce KFS. Una volta creata, la nuova comitiva ha agenda, membri e contest separati. Per passare da una comitiva all'altra, nella pagina «Io» trovi «Le tue comitive»."},
   {q:"Non riesco a salvare / vedo un errore",k:"errore non funziona salvare salva bloccato problema rifiutato",a:"Prova così: chiudi KFS, riaprila dal link di invito e riprova. Controlla che data e ora del telefono siano impostate in automatico. Se vedi «C'è una versione nuova», toccalo. Se il problema resta, fai uno screenshot e mandalo a chi gestisce l'app."}
@@ -2051,7 +2051,7 @@ function enter(){
   checkVersion();
 }
 /* chi tiene l'app aperta da ore vede quando esce una versione nuova */
-var APP_VERSION=9;
+var APP_VERSION=10;
 function checkVersion(){
   if(!backend.shared||typeof fetch!=="function") return;
   fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){
