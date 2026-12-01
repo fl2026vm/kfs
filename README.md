@@ -7,7 +7,9 @@ Il sito è `index.html` (un file solo) servito da GitHub Pages. I dati stanno su
 
 - **Sul telefono**: dalla pagina «Io» si accendono e si sceglie di cosa essere avvisati.
   Su iPhone servono KFS sulla schermata Home e iOS 16.4 o successivo.
-- **Il motore** (`engine/`) gira su GitHub Actions ogni 15 minuti (`.github/workflows/notifiche.yml`):
+- **Il motore** (`engine/`) gira su GitHub Actions (`.github/workflows/notifiche.yml`). GitHub da solo lo avvia di rado,
+  quindi lo sveglia ogni 10 minuti uno script Google Apps Script di Vittorio («KFS · sveglia del motore notifiche»)
+  con un token che può solo avviare questo lavoro. Il programma interno di GitHub resta come riserva. Il motore
   legge l'agenda, decide cosa mandare (`engine/core.mjs`) e spedisce con Firebase Cloud Messaging.
   Dalle 23 alle 8 non manda niente: gli avvisi aspettano il mattino.
 - Cosa avvisa: nuove proposte · ultime 24 e 3 ore per chi non ha risposto · ne manca 1 · ultimi posti ·

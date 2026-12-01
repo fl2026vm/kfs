@@ -34,7 +34,7 @@ async function loadGroup(gid) {
   const col = n => (gid ? db.collection("kfs_g").doc(gid).collection(n) : db.collection("kfs_" + n));
   const gk = gid || "main", now = Date.now();
   const [evS, pS, iS, mS, sS, st, meta, nS] = await Promise.all([
-    col("events").orderBy("createdAt", "desc").limit(150).get(),
+    col("events").where("createdAt", ">", new Date(now - 75 * D1)).orderBy("createdAt", "desc").limit(150).get(),   // bastano gli ultimi 75 giorni: meno letture su Firebase
     col("people").get(),
     col("ideas").orderBy("createdAt", "desc").limit(30).get(),
     col("memories").where("createdAt", ">", new Date(now - 2 * D1)).get(),
