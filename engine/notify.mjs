@@ -11,7 +11,7 @@ import { plan, route, D1 } from "./core.mjs";
 
 const DRY = !!process.env.DRY;
 const APP_URL = (process.env.APP_URL || "").replace(/\/?$/, "/");
-if (!process.env.FIREBASE_SA) { console.error("Manca il segreto FIREBASE_SA: vedi il README."); process.exit(1); }
+if (!process.env.FIREBASE_SA) { console.log("::warning::Manca il segreto FIREBASE_SA: il motore è fermo finché non lo aggiungi (vedi README)."); process.exit(0); }
 let sa;
 try { sa = JSON.parse(process.env.FIREBASE_SA); } catch (e) { console.error("FIREBASE_SA non è un JSON valido: incolla tutto il file della chiave, graffe comprese."); process.exit(1); }
 initializeApp({ credential: cert(sa) });
