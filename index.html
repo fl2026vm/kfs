@@ -618,7 +618,7 @@ function localBackend(){
     listMemories:function(evId){ return Promise.resolve(copy(data.mems.filter(function(m){return m.eventId===evId;}))); },
     addMemory:function(m){ m.id=uid(); m.createdAt=Date.now(); data.mems.push(m); save(); return Promise.resolve(m.id); },
     removeMemory:function(id){ data.mems=data.mems.filter(function(m){return m.id!==id;}); save(); return Promise.resolve(); },
-    saveProfile:function(name,badgeKeys,as){ var p=data.people[my]||(data.people[my]={badges:{}}); p.name=name; p.seen=Date.now(); if(as) p.as=as; p.badges=p.badges||{}; (badgeKeys||[]).forEach(function(k){p.badges[k]=true;}); save(); emit("p"); return Promise.resolve(); }
+    saveProfile:function(name,badgeKeys,as,also){ var p=data.people[my]||(data.people[my]={badges:{}}); p.name=name; p.seen=Date.now(); if(as) p.as=as; if(also&&also.length){ p.also=p.also||[]; also.forEach(function(x){ if(p.also.indexOf(x)<0) p.also.push(x); }); } p.badges=p.badges||{}; (badgeKeys||[]).forEach(function(k){p.badges[k]=true;}); save(); emit("p"); return Promise.resolve(); }
   };
 }
 function firebaseBackend(cfg){
@@ -707,7 +707,7 @@ function firebaseBackend(cfg){
     subscribe:function(cb,onErr){ fs.onSnapshot(fs.query(col("events"),fs.orderBy("createdAt","desc"),fs.limit(100)),function(s){ cb(docs(s,normEv)); },onErr); },
     subscribeIdeas:function(cb){ fs.onSnapshot(fs.query(col("ideas"),fs.orderBy("createdAt","desc"),fs.limit(60)),function(s){ cb(docs(s)); },function(){}); },
     subscribePeople:function(cb){ fs.onSnapshot(fs.query(col("people"),fs.limit(300)),function(s){
-      var out={}; s.forEach(function(d){ var x=d.data({serverTimestamps:"estimate"}); out[d.id]={name:x.name||"",seen:ms(x.seen),badges:x.badges||{},as:typeof x.as==="string"?x.as:""}; }); cb(out); },function(){}); },
+      var out={}; s.forEach(function(d){ var x=d.data({serverTimestamps:"estimate"}); out[d.id]={name:x.name||"",seen:ms(x.seen),badges:x.badges||{},as:typeof x.as==="string"?x.as:"",also:Array.isArray(x.also)?x.also.filter(function(v){ return typeof v==="string"; }):[]}; }); cb(out); },function(){}); },
     create:function(e){ e.createdAt=fs.serverTimestamp(); e.avail={}; e.rate={}; e.notes={}; return fs.addDoc(col("events"),e).then(function(r){return r.id;}); },
     setAvail:function(id,entry,keepAt){
       var p={}, k="avail."+my;
@@ -731,7 +731,7 @@ function firebaseBackend(cfg){
     listMemories:function(evId){ return fs.getDocs(fs.query(col("memories"),fs.where("eventId","==",evId))).then(function(s){ return docs(s); }); },
     addMemory:function(m){ m.createdAt=fs.serverTimestamp(); return fs.addDoc(col("memories"),m).then(function(r){return r.id;}); },
     removeMemory:function(id){ return fs.deleteDoc(dc("memories",id)); },
-    saveProfile:function(name,badgeKeys,as){ var p={name:name,seen:fs.serverTimestamp()}; if(as) p.as=as; (badgeKeys||[]).forEach(function(k){ p["badges."+k]=true; }); return fs.updateDoc(dc("people",my),p); }
+    saveProfile:function(name,badgeKeys,as,also){ var p={name:name,seen:fs.serverTimestamp()}; if(as) p.as=as; if(also&&also.length) p.also=fs.arrayUnion.apply(null,also.slice(0,20)); (badgeKeys||[]).forEach(function(k){ p["badges."+k]=true; }); return fs.updateDoc(dc("people",my),p); }
   };
 }
 
@@ -808,10 +808,21 @@ function validateInfo(st){
 /* La stessa persona può entrare da più browser (WhatsApp, Safari, schermata Home): ogni accesso ha un suo codice.
    Quando qualcuno conferma "sono sempre io", il suo profilo punta a quello principale (campo "as") e da lì in poi
    tutta l'app ragiona per persona, non per accesso. */
+/* Più accessi, una persona. "as" punta all'accesso principale; "also" elenca altri accessi della stessa persona
+   (serve quando i doppioni sono tre o più: un accesso può puntare a uno solo). Vince la radice più piccola del gruppo. */
 function canon(id){
-  var path=[id], cur=id;
-  for(var n=0;n<6;n++){ var p=people[cur]; if(!p||!p.as||!people[p.as]) return cur; cur=p.as; var i=path.indexOf(cur); if(i>-1) return path.slice(i).sort()[0]; path.push(cur); }
-  return cur;
+  function root(x){
+    var path=[x], cur=x;
+    for(var n=0;n<6;n++){ var p=people[cur]; if(!p||!p.as||!people[p.as]) return cur; cur=p.as; var i=path.indexOf(cur); if(i>-1) return path.slice(i).sort()[0]; path.push(cur); }
+    return cur;
+  }
+  var r=root(id), adj={}, any=false, k;
+  for(k in people){ var q=people[k]; if(!q||!q.also||!q.also.length) continue;
+    var a=root(k); q.also.forEach(function(o){ if(!people[o]) return; var b=root(o); if(a===b) return; any=true; (adj[a]=adj[a]||[]).push(b); (adj[b]=adj[b]||[]).push(a); }); }
+  if(!any||!adj[r]) return r;
+  var seen={}, todo=[r], best=r; seen[r]=1;
+  while(todo.length){ var x=todo.pop(); if(x<best) best=x; (adj[x]||[]).forEach(function(y){ if(!seen[y]){ seen[y]=1; todo.push(y); } }); }
+  return best;
 }
 function myCid(){ return me.id?canon(me.id):null; }
 function isMe(id){ return !!me.id&&canon(id)===myCid(); }
@@ -1876,15 +1887,18 @@ function askName(then){
   m.hidden=false; setTimeout(function(){ try{input.focus();}catch(e){} },50);
 }
 /* stesso nome di un altro profilo: chiedo se è la stessa persona e, se sì, unisco gli accessi */
-function findTwin(){
-  if(!me.name||!me.id||!people[me.id]) return null;
-  var mine=myCid(), key=me.name.trim().toLowerCase(), no={}, id;
+var twinDone={};
+/* tutti gli altri profili con il mio nome (uno per persona), tranne quelli già esclusi con «sono un'altra persona» */
+function findTwins(){
+  if(!me.name||!me.id||!people[me.id]) return [];
+  var mine=myCid(), key=me.name.trim().toLowerCase(), no={}, id, out=[];
   try{ no=JSON.parse(store.get("kfs_twin_no")||"{}")||{}; }catch(e){}
-  for(id in people){ var p=people[id]; if(!p||!p.name) continue; var c=canon(id); if(c===mine||no[c]) continue; if(p.name.trim().toLowerCase()===key) return c; }
-  return null;
+  for(id in people){ var p=people[id]; if(!p||!p.name) continue; var c=canon(id); if(c===mine||no[c]||twinDone[c]||out.indexOf(c)>-1) continue; if(p.name.trim().toLowerCase()===key) out.push(c); }
+  return out;
 }
+function findTwin(){ return findTwins()[0]||null; }
 function askTwin(){
-  var c=findTwin(), m=$("modal"); if(!c||!m.hidden) return;
+  var all=findTwins(), c=all[0], m=$("modal"); if(!c||!m.hidden) return;
   m.textContent="";
   m.append(h("div",{class:"card"},
     h("h2",{text:"C'è già «"+me.name+"»"}),
@@ -1892,7 +1906,11 @@ function askTwin(){
     h("div",{class:"stack",style:"margin-top:0"},
       h("button",{class:"btn primary",type:"button",onclick:function(){
         m.hidden=true;
-        backend.saveProfile(me.name,[],c).then(function(){ toast("Fatto: ora per l'agenda sei una persona sola."); },function(e){ toast(saveError(e)); });
+        /* unisco tutti i doppioni in un colpo: il primo con "as" (se non sono già collegato), gli altri con "also" */
+        all.forEach(function(x){ twinDone[x]=1; });
+        var mine=people[me.id]||{}, linked=!!(mine.as&&people[mine.as]);
+        var as=linked?null:all[0], also=all.filter(function(x){ return x!==as; });
+        backend.saveProfile(me.name,[],as,also).then(function(){ toast("Fatto: ora per l'agenda sei una persona sola."); },function(e){ all.forEach(function(x){ delete twinDone[x]; }); toast(saveError(e)); });
       }},"Sì, sono sempre io"),
       h("button",{class:"btn quiet",type:"button",onclick:function(){
         var no={}; try{ no=JSON.parse(store.get("kfs_twin_no")||"{}")||{}; }catch(e){}
@@ -2051,7 +2069,7 @@ function enter(){
   checkVersion();
 }
 /* chi tiene l'app aperta da ore vede quando esce una versione nuova */
-var APP_VERSION=10;
+var APP_VERSION=11;
 function checkVersion(){
   if(!backend.shared||typeof fetch!=="function") return;
   fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){

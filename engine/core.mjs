@@ -53,7 +53,8 @@ const VOTE_DAYS = 7;
 
 export function group(people) {
   people = people || {};
-  function canon(id) {
+  /* come nell'app: "as" punta all'accesso principale, "also" unisce altri accessi; vince la radice più piccola */
+  function root(id) {
     const path = [id]; let cur = id;
     for (let n = 0; n < 6; n++) {
       const p = people[cur]; if (!p || !p.as || !people[p.as]) return cur;
@@ -61,6 +62,23 @@ export function group(people) {
     }
     return cur;
   }
+  const rep = {};
+  {
+    const adj = {};
+    for (const k in people) {
+      const q = people[k]; if (!q || !Array.isArray(q.also)) continue;
+      const a = root(k);
+      q.also.forEach(o => { if (!people[o]) return; const b = root(o); if (a === b) return; (adj[a] = adj[a] || []).push(b); (adj[b] = adj[b] || []).push(a); });
+    }
+    for (const r in adj) {
+      if (rep[r]) continue;
+      const comp = [r], seen = { [r]: 1 };
+      for (let i = 0; i < comp.length; i++) (adj[comp[i]] || []).forEach(y => { if (!seen[y]) { seen[y] = 1; comp.push(y); } });
+      const best = comp.slice().sort()[0];
+      comp.forEach(x => { rep[x] = best; });
+    }
+  }
+  function canon(id) { const r = root(id); return rep[r] || r; }
   function nameOf(id, fallback) { const c = canon(id), p = people[c], q = people[id]; return (p && p.name) || (q && q.name) || fallback || "?"; }
   const seenOf = id => (people[id] && people[id].seen) || 0;
   function mergedAvail(ev) {

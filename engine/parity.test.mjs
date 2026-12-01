@@ -26,6 +26,8 @@ test("stessi esiti e punteggi dell'app", () => {
     ids.forEach(id => { people[id] = { name: id.toUpperCase(), seen: Math.floor(R() * 100) }; });
     if (R() < 0.3) people.h.as = "a";
     if (R() < 0.2) people.g.as = "b";
+    if (R() < 0.25) people.f.also = ["c", "e"];
+    if (R() < 0.15) people.d.also = ["h"];
     const start = new Date(2026, 11, 1 + Math.floor(R() * 20));
     const from = toISO(start), len = Math.floor(R() * 5), to = toISO(new Date(start.getTime() + len * D1));
     const days = []; for (let i = 0; i <= len; i++) days.push(toISO(new Date(start.getTime() + i * D1)));

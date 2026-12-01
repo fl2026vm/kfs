@@ -45,7 +45,7 @@ async function loadGroup(gid) {
     col("broadcast").where("status", "==", "queued").get()
   ]);
   const people = {};
-  pS.forEach(d => { const x = d.data(); people[d.id] = { name: x.name || "", seen: ms(x.seen), as: typeof x.as === "string" ? x.as : "" }; });
+  pS.forEach(d => { const x = d.data(); people[d.id] = { name: x.name || "", seen: ms(x.seen), as: typeof x.as === "string" ? x.as : "", also: Array.isArray(x.also) ? x.also.filter(v => typeof v === "string") : [] }; });
   const subs = [];
   sS.forEach(d => { const x = d.data(); if (x.token) subs.push({ ref: d.ref, uid: x.uid, token: x.token, prefs: x.prefs || {} }); });
   return {
