@@ -2,12 +2,13 @@
    Legge l'agenda di ogni comitiva da Firestore, decide cosa mandare (core.mjs) e lo spedisce con Firebase Cloud Messaging.
    Variabili:  FIREBASE_SA  la chiave del service account (JSON), messa nei segreti del repository
                APP_URL      l'indirizzo del sito, es. https://fl2026vm.github.io/kfs/
-               DRY=1        prova: mostra cosa manderebbe, non spedisce e non salva niente */
+               DRY=1        prova: dice quanti avvisi manderebbe, non spedisce e non salva niente
+   Il repository è pubblico e lo sono anche i log: qui non si stampano mai nomi, titoli o testi, solo numeri. */
 process.env.TZ = "Europe/Rome";
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
-import { plan, route, group, D1 } from "./core.mjs";
+import { plan, planNotices, route, group, D1 } from "./core.mjs";
 
 const DRY = !!process.env.DRY;
 const APP_URL = (process.env.APP_URL || "").replace(/\/?$/, "/");
@@ -32,21 +33,22 @@ function docs(snap) {
 async function loadGroup(gid) {
   const col = n => (gid ? db.collection("kfs_g").doc(gid).collection(n) : db.collection("kfs_" + n));
   const gk = gid || "main", now = Date.now();
-  const [evS, pS, iS, mS, sS, st, meta] = await Promise.all([
+  const [evS, pS, iS, mS, sS, st, meta, nS] = await Promise.all([
     col("events").orderBy("createdAt", "desc").limit(150).get(),
     col("people").get(),
     col("ideas").orderBy("createdAt", "desc").limit(30).get(),
     col("memories").where("createdAt", ">", new Date(now - 2 * D1)).get(),
     db.collection("kfs_push").where("g", "==", gk).get(),
     db.collection("kfs_notify").doc(gk).get(),
-    gid ? db.collection("kfs_g").doc(gid).collection("meta").doc("info").get() : null
+    gid ? db.collection("kfs_g").doc(gid).collection("meta").doc("info").get() : null,
+    col("broadcast").where("status", "==", "queued").get()
   ]);
   const people = {};
   pS.forEach(d => { const x = d.data(); people[d.id] = { name: x.name || "", seen: ms(x.seen), as: typeof x.as === "string" ? x.as : "" }; });
   const subs = [];
   sS.forEach(d => { const x = d.data(); if (x.token) subs.push({ ref: d.ref, uid: x.uid, token: x.token, prefs: x.prefs || {} }); });
   return {
-    gid, gk, people, subs, events: docs(evS), ideas: docs(iS), memories: docs(mS),
+    gid, gk, people, subs, events: docs(evS), ideas: docs(iS), memories: docs(mS), notices: docs(nS), noticeRef: id => col("broadcast").doc(id),
     state: st.exists ? st.data() : null, groupName: meta && meta.exists ? (meta.data().name || "") : ""
   };
 }
@@ -82,14 +84,14 @@ if (process.env.PROVA_A) {
   for (const gid of groups) {
     const g = await loadGroup(gid), G = group(g.people);
     const all = await db.collection("kfs_push").where("g", "==", g.gk).get();
-    all.forEach(d => { const x = d.data(); console.log("[" + g.gk + "] dispositivo:", G.nameOf(x.uid), "·", x.ua || "?", "·", x.token ? "acceso" : "spento", "·", x.at && x.at.toDate ? x.at.toDate().toISOString() : ""); });
+    all.forEach(d => { const x = d.data(); console.log("[" + g.gk + "] dispositivo:", x.ua || "?", "·", x.token ? "acceso" : "spento"); });
     const mine = g.subs.filter(s => G.nameOf(s.uid).trim().toLowerCase() === want);
     if (!mine.length) continue;
     const r = await deliver(mine.map(s => ({ ref: s.ref, token: s.token, cat: "prova", title: "KFS · prova dal motore",
       body: "Funziona! Da qui arriveranno nuove proposte, ultimi posti, conferme e promemoria.", link: APP_URL + "?g=" + g.gk, tag: "prova" })));
-    n += r.ok; console.log("[" + g.gk + "]", mine.length, "telefoni di", process.env.PROVA_A, "· spediti", r.ok, "· non riusciti", r.bad);
+    n += r.ok; console.log("[" + g.gk + "]", mine.length, "telefoni trovati · spediti", r.ok, "· non riusciti", r.bad);
   }
-  console.log(n ? "Prova spedita." : "Nessun telefono con le notifiche accese per " + process.env.PROVA_A + ".");
+  console.log(n ? "Prova spedita." : "Nessun telefono con le notifiche accese per quel nome.");
   process.exit(0);
 }
 
@@ -99,14 +101,26 @@ for (const gid of groups) {
   const now = Date.now();
   const p = plan({ gid: g.gid, groupName: g.groupName, people: g.people, events: g.events, ideas: g.ideas, memories: g.memories, subs: g.subs, state: g.state, now, appUrl: APP_URL });
   const msgs = route(p.sends, g.subs, g.people);
+  const N = planNotices({ gid: g.gid, groupName: g.groupName, people: g.people, events: g.events, subs: g.subs, notices: g.notices, state: p.state, now, appUrl: APP_URL });
   const tag = "[" + g.gk + "]";
   if (p.first) console.log(tag, "primo giro: segno come già visti", Object.keys(p.state.sent).length, "avvisi passati, non mando niente.");
   else if (p.quiet) console.log(tag, "ore di silenzio: riprovo dopo le 8.");
-  console.log(tag, g.events.length, "proposte,", g.subs.length, "dispositivi con notifiche,", p.sends.length, "avvisi,", msgs.length, "messaggi.");
-  p.sends.forEach(s => console.log("  ·", s.cat, "→", s.to.length, "persone:", s.title, "|", s.body));
+  const byCat = {}; p.sends.forEach(x => { byCat[x.cat] = (byCat[x.cat] || 0) + 1; });
+  console.log(tag, g.events.length, "proposte,", g.subs.length, "dispositivi con notifiche,", p.sends.length, "avvisi", JSON.stringify(byCat) + ",", msgs.length, "messaggi,", g.notices.length, "avvisi del fondatore in coda.");
   if (DRY) continue;
   if (msgs.length) { const r = await deliver(msgs); total += r.ok; console.log(tag, "spediti", r.ok, "· non riusciti", r.bad, "· dispositivi spenti", r.gone); }
-  await db.collection("kfs_notify").doc(g.gk).set(p.state);
+  /* avvisi del fondatore: uno per volta, così ognuno sa a quante persone è arrivato */
+  const G = group(g.people);
+  for (const s of N.sends) {
+    const m = route([s], g.subs, g.people);
+    const r = m.length ? await deliver(m) : { ok: 0, bad: 0 };
+    total += r.ok;
+    const reached = new Set(m.map(x => G.canon((g.subs.filter(z => z.token === x.token)[0] || {}).uid)));
+    await g.noticeRef(s.noticeId).update({ status: "sent", sentAt: new Date(), people: reached.size, phones: r.ok }).catch(e => console.warn("aggiornamento avviso:", e.message));
+    console.log(tag, "avviso del fondatore: destinatari", s.to.length, "· persone raggiunte", reached.size, "· telefoni", r.ok);
+  }
+  for (const u of N.updates) await g.noticeRef(u.id).update(u.reason ? { status: u.status, reason: u.reason } : { status: u.status }).catch(() => {});
+  await db.collection("kfs_notify").doc(g.gk).set(N.state);
 }
 console.log(DRY ? "Prova finita: niente spedito, niente salvato." : "Fatto: " + total + " notifiche spedite.");
 process.exit(0);

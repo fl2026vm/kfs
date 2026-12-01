@@ -14,6 +14,9 @@ Il sito è `index.html` (un file solo) servito da GitHub Pages. I dati stanno su
   si fa / annullata / lista d'attesa / si è liberato un posto · promemoria 7 e 3 giorni prima, il giorno stesso e 2 ore prima ·
   modifiche · bigliettini e foto · all'organizzatore: nuovi iscritti, minimo raggiunto, tutto esaurito, poco tempo ·
   voto il giorno dopo · contest del mese · serie a rischio e agenda vuota · idee (spente di default).
+- **Avvisi del fondatore**: dalla pagina «Io» il fondatore scrive un messaggio a tutto il gruppo (uno al giorno),
+  a chi partecipa a una proposta o a una persona. Va in coda su Firebase e il motore lo spedisce al giro successivo.
+- I log di GitHub Actions sono pubblici: il motore ci scrive solo numeri, mai nomi o testi.
 
 ### Messa in funzione (una volta)
 

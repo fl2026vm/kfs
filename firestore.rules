@@ -9,7 +9,8 @@ rules_version = '2';
 //  - date, scadenza, minimo e massimo di una proposta non si cambiano dopo la pubblicazione;
 //  - la scheda (luogo, orari, costo, avviso) la corregge solo l'organizzatore;
 //  - l'orario delle iscrizioni lo mette il server; le iscrizioni si chiudono alla scadenza;
-//  - le preferenze delle notifiche e il codice del telefono li vede solo il proprietario.
+//  - le preferenze delle notifiche e il codice del telefono li vede solo il proprietario;
+//  - gli avvisi scritti a mano li manda solo il fondatore della comitiva (codice fondatore o chi l'ha creata).
 //
 // La prima comitiva vive nelle raccolte kfs_people, kfs_events, kfs_ideas, kfs_memories.
 // Le altre vivono sotto kfs_g/{comitiva}/people, events, ideas, memories.
@@ -213,6 +214,28 @@ service cloud.firestore {
         && d.at == request.time
         && ((d.g == 'main' && member()) || (d.g != 'main' && memberG(d.g)));
     }
+    // ---------- avvisi del fondatore: li scrive solo lui, li legge solo lui (per vederne lo stato), li spedisce il motore ----------
+    function validNotice() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['title', 'body', 'to', 'ref', 'urgent', 'by', 'byName', 'key', 'createdAt', 'status'])
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 60
+        && d.body is string && d.body.size() > 0 && d.body.size() <= 240
+        && d.to in ['all', 'event', 'person']
+        && d.ref is string && d.ref.size() <= 60
+        && d.urgent is bool
+        && d.by == uid()
+        && d.byName is string && d.byName.size() <= 40
+        && d.key is string && d.key.size() <= 60
+        && d.createdAt == request.time
+        && d.status == 'queued';
+    }
+    // nelle altre comitive è fondatore chi l'ha creata (anche da un altro accesso collegato), oppure chi ha il codice fondatore
+    function founderG(gid) {
+      let c = get(/databases/$(database)/documents/kfs_g/$(gid)).data.createdBy;
+      return uid() == c
+        || get(/databases/$(database)/documents/kfs_g/$(gid)/people/$(uid())).data.get('as', '') == c
+        || request.resource.data.key == gate().maker;
+    }
     match /kfs_push/{sub} {
       allow read, delete: if signedIn() && sub.matches(uid() + '_.+');
       allow create, update: if validPush(sub);
@@ -241,6 +264,11 @@ service cloud.firestore {
       allow create: if member() && ideaCreate();
       allow update: if member() && ideaUpdate();
       allow delete: if member() && resource.data.byId == uid();
+    }
+    match /kfs_broadcast/{notice} {
+      allow read: if signedIn() && resource.data.by == uid();
+      allow create: if member() && validNotice() && request.resource.data.key == gate().maker;
+      allow update, delete: if false;
     }
     match /kfs_memories/{memory} {
       allow read: if member();
@@ -296,6 +324,11 @@ service cloud.firestore {
         allow create: if memberG(gid) && ideaCreate();
         allow update: if memberG(gid) && ideaUpdate();
         allow delete: if memberG(gid) && resource.data.byId == uid();
+      }
+      match /broadcast/{notice} {
+        allow read: if signedIn() && resource.data.by == uid();
+        allow create: if memberG(gid) && validNotice() && founderG(gid);
+        allow update, delete: if false;
       }
       match /memories/{memory} {
         allow read: if memberG(gid);

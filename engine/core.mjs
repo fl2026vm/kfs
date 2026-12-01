@@ -16,7 +16,8 @@ export const CATS = {
   org:     { def: true,  label: "Le mie proposte: iscrizioni, minimo raggiunto" },
   rate:    { def: true,  label: "Voti dopo l'attività" },
   contest: { def: true,  label: "Contest del mese e agenda vuota" },
-  ideas:   { def: false, label: "Nuove idee nel barattolo" }
+  ideas:   { def: false, label: "Nuove idee nel barattolo" },
+  notice:  { def: true,  label: "Avvisi scritti dal fondatore della comitiva" }
 };
 export function wants(prefs, cat) {
   const v = prefs && prefs[cat];
@@ -426,4 +427,42 @@ export function route(sends, subs, people) {
   /* stesso dispositivo, stesso avviso: uno solo */
   const seen = new Set();
   return out.filter(m => { const k = m.token + "|" + m.title + "|" + m.body; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+/* ---------- avvisi scritti a mano dal fondatore ----------
+   notices: [{id, title, body, to:"all"|"event"|"person", ref, urgent, by, byName, createdAt}] ancora "in coda".
+   A tutto il gruppo al massimo uno al giorno. Di notte aspettano, se non sono urgenti. */
+export function planNotices(input) {
+  const now = input.now, people = input.people || {}, events = input.events || [], subs = input.subs || [];
+  const G = group(people), sent = Object.assign({}, (input.state && input.state.sent) || {});
+  const all = [...new Set(subs.map(s => G.canon(s.uid)))];
+  const gk = input.gid || "main", base = String(input.appUrl || "./");
+  const pre = input.groupName ? input.groupName + " · " : "";
+  const day = toISO(new Date(now)), quiet = isQuiet(now);
+  const sends = [], updates = [];
+  (input.notices || []).slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).forEach(n => {
+    if (!n || !n.id) return;
+    if (sent["b:" + n.id]) { updates.push({ id: n.id, status: "sent" }); return; }   // già spedito, mancava solo l'aggiornamento
+    if (quiet && !n.urgent) return;                                                  // aspetta le 8
+    let to = [], link = base + "?g=" + encodeURIComponent(gk);
+    if (n.to === "all") {
+      if (sent["ball:" + day]) { updates.push({ id: n.id, status: "skipped", reason: "limite" }); return; }
+      sent["ball:" + day] = now; to = all;
+    } else if (n.to === "event") {
+      const ev = events.filter(e => e.id === n.ref)[0];
+      if (!ev) { updates.push({ id: n.id, status: "skipped", reason: "proposta" }); return; }
+      const r = G.evaluate(ev, now);
+      const ids = r.status === "confirmed" || r.status === "skipped" ? r.best.inn.map(p => p.id) : Object.keys(r.avail).filter(c => r.avail[c].days && r.avail[c].days.length);
+      to = [...new Set(ids.concat([G.canon(ev.orgId)]))];
+      link += "#e-" + ev.id;
+    } else if (n.to === "person") {
+      if (!n.ref) { updates.push({ id: n.id, status: "skipped", reason: "persona" }); return; }
+      to = [G.canon(n.ref)];
+    } else { updates.push({ id: n.id, status: "skipped", reason: "destinatari" }); return; }
+    sent["b:" + n.id] = now;
+    const body = cut(n.body, 240) + (n.byName ? "\n— " + cut(n.byName, 30) : "");
+    sends.push({ noticeId: n.id, cat: "notice", to, title: pre + cut(n.title, 60), body, link, tag: "avviso-" + n.id });
+  });
+  const state = Object.assign({}, input.state || {}, { sent });
+  return { sends, updates, state };
 }
