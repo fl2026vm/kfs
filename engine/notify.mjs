@@ -81,6 +81,8 @@ if (process.env.PROVA_A) {
   const want = process.env.PROVA_A.trim().toLowerCase(); let n = 0;
   for (const gid of groups) {
     const g = await loadGroup(gid), G = group(g.people);
+    const all = await db.collection("kfs_push").where("g", "==", g.gk).get();
+    all.forEach(d => { const x = d.data(); console.log("[" + g.gk + "] dispositivo:", G.nameOf(x.uid), "·", x.ua || "?", "·", x.token ? "acceso" : "spento", "·", x.at && x.at.toDate ? x.at.toDate().toISOString() : ""); });
     const mine = g.subs.filter(s => G.nameOf(s.uid).trim().toLowerCase() === want);
     if (!mine.length) continue;
     const r = await deliver(mine.map(s => ({ ref: s.ref, token: s.token, cat: "prova", title: "KFS · prova dal motore",
