@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       prova:
-        description: "Solo prova: mostra cosa manderebbe, senza spedire niente"
+        description: "Solo prova: conta cosa manderebbe, senza spedire niente"
         type: boolean
-        default: true
+        default: false
       prova_a:
         description: "Manda solo una notifica di prova a questa persona (scrivi il nome come in KFS)"
         type: string
