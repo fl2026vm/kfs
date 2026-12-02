@@ -83,7 +83,7 @@ async function deliver(msgs) {
   try { if (process.env.GITHUB_EVENT_PATH) inp = (JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")).inputs) || {}; } catch (e) {}
   const testo = String(inp.avviso_testo || "").trim(), titolo = String(inp.avviso_titolo || "").trim();
   if (testo && !DRY) {
-    await db.collection("kfs_broadcast").add({ title: (titolo || "KFS").slice(0, 60), body: testo.slice(0, 240), to: "all", ref: "", urgent: false,
+    await db.collection("kfs_broadcast").add({ title: (titolo || "KFS").slice(0, 60), body: testo.slice(0, 240), to: "all", ref: "", urgent: inp.avviso_urgente === true || inp.avviso_urgente === "true",
       by: "github", byName: String(inp.avviso_firma || "Vittorio").slice(0, 40), key: "", createdAt: new Date(), status: "queued" });
     console.log("Avviso a tutti messo in coda da GitHub.");
   }

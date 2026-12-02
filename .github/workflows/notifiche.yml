@@ -23,6 +23,10 @@ on:
         description: "Avviso a tutta la comitiva: firma"
         type: string
         default: "Vittorio"
+      avviso_urgente:
+        description: "Avviso a tutta la comitiva: urgente, parte anche di notte (23-8)"
+        type: boolean
+        default: false
       prova_a:
         description: "Manda solo una notifica di prova a questa persona (scrivi il nome come in KFS)"
         type: string
