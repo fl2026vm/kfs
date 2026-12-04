@@ -1161,6 +1161,24 @@ function cleanPaypal(s){
     if(u.protocol==="https:" && !u.username && (host==="paypal.me"||host==="www.paypal.me"||host==="paypal.com"||host==="www.paypal.com") && u.pathname.length>1) return "https://"+host+u.pathname+u.search; }catch(e){}
   return null;
 }
+/* Iscrizioni che chiudono dopo il primo giorno del periodo. Il giorno dell'attività si decide alla chiusura,
+   quindi i giorni che vengono prima non si possono più scegliere. Spiego il perché e propongo le due correzioni con un tocco. */
+function deadlineAfterStart(err,o,fromId,deadlineId,fail){
+  var dl=new Date(o.deadline), dd=toISO(dl);
+  if(!(dd>o.from)) return false;
+  fail("Le iscrizioni chiudono "+fmtDay(dd)+", ma il periodo comincia "+fmtDay(o.from)+". Il giorno dell'attività si decide quando le iscrizioni chiudono, quindi i giorni prima della chiusura non si possono più scegliere.");
+  var box=h("div",{class:"stack",style:"margin-top:10px"});
+  if(dd<=o.to) box.append(h("button",{class:"btn",type:"button",onclick:function(){
+    o.from=dd; var i=$(fromId); if(i) i.value=dd; err.hidden=true; toast("Il periodo ora comincia "+fmtDay(dd)+". Controlla e salva.");
+  }},"Fai cominciare il periodo "+fmtDay(dd)));
+  var early=new Date(fromISO(o.from)); early.setHours(dl.getHours(),dl.getMinutes(),0,0);
+  if(early.getTime()>Date.now()+10*60e3) box.append(h("button",{class:"btn quiet",type:"button",onclick:function(){
+    o.deadline=toLocalInput(early); var i=$(deadlineId); if(i) i.value=o.deadline; err.hidden=true; toast("Le iscrizioni ora chiudono "+fmtDay(o.from)+" alle "+pad(early.getHours())+":"+pad(early.getMinutes())+". Controlla e salva.");
+  }},"Chiudi le iscrizioni "+fmtDay(o.from)+" alle "+pad(early.getHours())+":"+pad(early.getMinutes())));
+  if(!box.childNodes.length) err.append(h("span",{text:" Allunga il periodo o anticipa la chiusura."}));
+  else err.append(box);
+  return true;
+}
 var submitting=false;
 function submitForm(err){
   function fail(m){ err.textContent=m; err.hidden=false; err.scrollIntoView({block:"center"}); }
@@ -1176,7 +1194,7 @@ function submitForm(err){
   if(form.from<today) return fail("Il periodo non può cominciare nel passato.");
   if(daysBetween(form.from,form.to).length>60) return fail("Il periodo può durare al massimo 60 giorni.");
   if(!(deadline>=now+H1-60e3)) return fail("Lascia almeno un'ora per iscriversi: sposta più avanti la scadenza.");
-  if(toISO(new Date(deadline))>form.from) return fail("Le iscrizioni devono chiudersi entro il primo giorno del periodo ("+fmtDay(form.from)+"), così nessuno sceglie un giorno già passato.");
+  if(deadlineAfterStart(err,form,"f-from","f-deadline",fail)) return;
   if(!(min>=MIN_PEOPLE)) return fail("Il minimo è di almeno "+MIN_PEOPLE+" persone, te compreso.");
   if(!(max>=min)||max>99) return fail("Il massimo deve essere uguale o superiore al minimo (fino a 99).");
   var pp=cleanPaypal(form.paypal); if(pp===null) return fail("Il link PayPal deve essere del tipo https://paypal.me/tuonome.");
@@ -1447,7 +1465,7 @@ function openEditForm(ev){
     if(st.from<today&&st.from!==ev.from) return fail("Il periodo non può cominciare nel passato.");
     if(daysBetween(st.from,st.to).length>60) return fail("Il periodo può durare al massimo 60 giorni.");
     if(!(deadline>now+5*60e3)) return fail("La scadenza delle iscrizioni deve essere almeno tra 5 minuti.");
-    if(toISO(new Date(deadline))>st.from) return fail("Le iscrizioni devono chiudersi entro il primo giorno del periodo ("+fmtDay(st.from)+").");
+    if(deadlineAfterStart(err,st,"x-from","x-deadline",fail)) return;
     if(!(min>=MIN_PEOPLE)) return fail("Il minimo è di almeno "+MIN_PEOPLE+" persone.");
     if(!(max>=min)||max>99) return fail("Il massimo deve essere uguale o superiore al minimo (fino a 99).");
     var pp=cleanPaypal(st.paypal); if(pp===null) return fail("Il link PayPal deve essere del tipo https://paypal.me/tuonome.");
@@ -2069,7 +2087,7 @@ function enter(){
   checkVersion();
 }
 /* chi tiene l'app aperta da ore vede quando esce una versione nuova */
-var APP_VERSION=11;
+var APP_VERSION=12;
 function checkVersion(){
   if(!backend.shared||typeof fetch!=="function") return;
   fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){
