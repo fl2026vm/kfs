@@ -9,7 +9,11 @@ self.addEventListener("push", function (e) {
   var d = p.data || p.notification || {};
   var opt = { body: d.body || "", icon: "icon-192.png", badge: "badge-96.png", lang: "it", data: { link: d.link || "./" } };
   if (d.tag) { opt.tag = d.tag; opt.renotify = true; }
-  e.waitUntil(self.registration.showNotification(d.title || "KFS", opt));
+  /* se KFS è aperta sullo schermo, le dico che è arrivato un avviso: suona il jingle */
+  var tell = self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+    list.forEach(function (c) { c.postMessage({ kfsPush: { title: d.title || "KFS", body: d.body || "", cat: d.cat || "" } }); });
+  }).catch(function () {});
+  e.waitUntil(Promise.all([self.registration.showNotification(d.title || "KFS", opt), tell]));
 });
 
 function groupOf(u) { var g = u.searchParams.get("g") || ""; return !g || g === "main" ? "main" : g; }

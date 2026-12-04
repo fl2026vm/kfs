@@ -1719,8 +1719,11 @@ function pushSection(v){
     v.append(h("ul",{class:"toggles"},PUSH_CATS.map(function(c){
       return h("li",null,h("label",null,h("input",{type:"checkbox",checked:!!p[c[0]],onchange:function(e){ setPushPref(c[0],e.target.checked); }}),h("span",{text:c[1]})));
     })));
+    v.append(h("ul",{class:"toggles",style:"margin-top:-8px"},h("li",null,h("label",null,
+      h("input",{type:"checkbox",checked:jingleOn(),onchange:function(e){ store.set("kfs_jingle",e.target.checked?"1":"0"); if(e.target.checked){ jingleUnlock(); setTimeout(playJingle,60); } }}),
+      h("span",{text:"Jingle KFS quando arriva un avviso e l'app è aperta"})))));
     v.append(h("div",{class:"row"},
-      h("button",{class:"btn",type:"button",onclick:function(){ backend.push.test().catch(function(){ toast("Non riesco a mostrare la prova: riattiva le notifiche."); }); }},"Mandami una prova"),
+      h("button",{class:"btn",type:"button",onclick:function(){ jingleUnlock(); if(jingleOn()) setTimeout(playJingle,60); backend.push.test().catch(function(){ toast("Non riesco a mostrare la prova: riattiva le notifiche."); }); }},"Mandami una prova"),
       h("button",{class:"btn quiet",type:"button",onclick:disablePush},"Spegnile")));
   }
   v.append(h("p",{class:"legend",style:"margin-top:12px",text:"Per le attività confermate trovi anche «Calendario del telefono, con promemoria»: il calendario ti avvisa 7 e 3 giorni prima e il giorno stesso, anche senza notifiche."}));
@@ -1827,6 +1830,42 @@ function showNotice(){
     h("div",{class:"stack",style:"margin-top:14px"},h("button",{class:"btn primary",type:"submit"},"Manda l'avviso"),h("button",{class:"btn quiet",type:"button",onclick:function(){ m.hidden=true; }},"Annulla"))));
   preview(); m.hidden=false;
 }
+
+/* ---------- jingle KFS ----------
+   Le notifiche web non possono avere un suono scelto da noi. Quando KFS è aperta sullo schermo invece sì:
+   il service worker avvisa la pagina e qui suona un piccolo campanello (Web Audio, niente file).
+   Il telefono lo concede solo dopo un tocco sulla pagina; su iPhone col silenzioso non si sente. */
+var jingleCtx=null;
+function jingleOn(){ return store.get("kfs_jingle")!=="0"; }
+function jingleUnlock(){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    if(!jingleCtx) jingleCtx=new AC();
+    if(jingleCtx.state==="suspended") jingleCtx.resume();
+  }catch(e){}
+}
+["pointerdown","touchend","keydown"].forEach(function(t){ document.addEventListener(t,jingleUnlock,{passive:true}); });
+function playJingle(){
+  try{
+    if(!jingleCtx||jingleCtx.state!=="running") return false;
+    var c=jingleCtx, t0=c.currentTime+.02, out=c.createGain(); out.gain.value=.22; out.connect(c.destination);
+    /* do-mi-sol-do, come un campanello da scrivania */
+    [[523.25,0],[659.25,.11],[783.99,.22],[1046.5,.36]].forEach(function(n,i){
+      var o=c.createOscillator(), g=c.createGain(), o2=c.createOscillator(), g2=c.createGain(), st=t0+n[1], len=i===3?.9:.32;
+      o.type="triangle"; o.frequency.value=n[0]; o2.type="sine"; o2.frequency.value=n[0]*2; g2.gain.value=.25;
+      g.gain.setValueAtTime(.0001,st); g.gain.exponentialRampToValueAtTime(1,st+.012); g.gain.exponentialRampToValueAtTime(.0001,st+len);
+      o.connect(g); o2.connect(g2); g2.connect(g); g.connect(out);
+      o.start(st); o2.start(st); o.stop(st+len+.05); o2.stop(st+len+.05);
+    });
+    return true;
+  }catch(e){ return false; }
+}
+try{ if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",function(e){
+  var d=e.data&&e.data.kfsPush; if(!d) return;
+  if(document.visibilityState!=="visible") return;
+  if(jingleOn()) playJingle();
+  toast("🔔 "+d.title);
+}); }catch(e){}
 
 function renderMe(v){
   var A=analyze(), s=A.U[myCid()]||{pres:0,orgDone:0,orgPts:0}, have=myBadges();
@@ -2087,7 +2126,7 @@ function enter(){
   checkVersion();
 }
 /* chi tiene l'app aperta da ore vede quando esce una versione nuova */
-var APP_VERSION=12;
+var APP_VERSION=13;
 function checkVersion(){
   if(!backend.shared||typeof fetch!=="function") return;
   fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){
