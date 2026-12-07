@@ -832,6 +832,22 @@ function firebaseBackend(cfg){
           function(){ return {uid:my,member:false}; });
       });
     },
+    /* dopo un rifiuto: rinfresco l'accesso e controllo sul server che il mio profilo ci sia ancora; se manca, rientro col codice del gruppo.
+       Risponde con una sigla per la diagnosi: ok (profilo a posto), back (rientrato), nocode, uid (l'accesso è cambiato), net (niente rete). */
+    repair:function(){
+      var cur=auth&&auth.currentUser;
+      if(cur&&cur.uid!==my) return Promise.resolve("uid");
+      var refresh=(cur&&cur.getIdToken)?cur.getIdToken(true).catch(function(){}):Promise.resolve();
+      return refresh.then(function(){
+        var read=fs.getDocFromServer?fs.getDocFromServer(dc("people",my)):fs.getDoc(dc("people",my));
+        return read.then(function(snap){ return snap.exists()?"ok":"missing"; },function(e){ return e&&e.code==="permission-denied"?"missing":"net"; });
+      }).then(function(st){
+        if(st!=="missing") return st;
+        var code=(profile&&profile.code)||store.get(gkey("kfs_code"))||Q.k||"";
+        if(!code) return "nocode";
+        return fs.setDoc(dc("people",my),{name:(me.name||"").slice(0,24),code:code,seen:fs.serverTimestamp(),badges:{}}).then(function(){ return "back"; },function(){ return "nocode"; });
+      });
+    },
     join:function(code,name){
       profile={name:name||"",code:code,badges:{}};
       return fs.setDoc(dc("people",my),{name:name||"",code:code,seen:fs.serverTimestamp(),badges:{}}).catch(function(e){ profile=null; throw e; });
@@ -1382,17 +1398,48 @@ function renderForm(v){
   out.forEach(function(x){ if(x) v.append(x); });
   if(form._pendingErr&&form._pendingErr.step===step){ var pe=form._pendingErr; form._pendingErr=null; checkStep(step,err,fail); }
 }
+/* Le foto dei telefoni, soprattutto di sera (rumore del sensore), possono uscire più pesanti del previsto:
+   ricomprimo finché la foto non sta comoda sotto il limite dell'archivio (200.000 caratteri). */
+var PHOTO_MAX=150000;
+function encodeFit(img,S,q){
+  var side=Math.min(img.width||img.naturalWidth,img.height||img.naturalHeight), tries=[[S,q],[S,q-.1],[S,q-.2],[Math.round(S*.85),q-.2],[Math.round(S*.75),.45],[Math.round(S*.62),.4]], out="";
+  for(var i=0;i<tries.length;i++){
+    var c=document.createElement("canvas"), z=tries[i][0]; c.width=c.height=z;
+    c.getContext("2d").drawImage(img,((img.width||img.naturalWidth)-side)/2,((img.height||img.naturalHeight)-side)/2,side,side,0,0,z,z);
+    out=c.toDataURL("image/jpeg",Math.max(.3,tries[i][1]));
+    if(out.length<=PHOTO_MAX&&out.indexOf("data:image/jpeg;base64,")===0) return out;
+  }
+  return out;
+}
 function shrink(file,S,q){
   return new Promise(function(res,rej){
     var url=URL.createObjectURL(file), img=new Image();
-    img.onload=function(){
-      var side=Math.min(img.width,img.height), c=document.createElement("canvas"); c.width=c.height=S;
-      c.getContext("2d").drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,S,S);
-      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg",q));
-    };
+    img.onload=function(){ try{ var out=encodeFit(img,S,q); URL.revokeObjectURL(url); res(out); }catch(e){ URL.revokeObjectURL(url); rej(e); } };
     img.onerror=function(){ URL.revokeObjectURL(url); rej(); };
     img.src=url;
   });
+}
+/* una foto già pronta (per esempio ricopiata da una vecchia proposta) ma troppo pesante: la ricomprimo */
+function refit(dataUrl){
+  if(!dataUrl||(dataUrl.length<=PHOTO_MAX&&dataUrl.indexOf("data:image/jpeg;base64,")===0)) return Promise.resolve(dataUrl);
+  return new Promise(function(res){ var img=new Image(); img.onload=function(){ try{ res(encodeFit(img,520,.7)); }catch(e){ res(dataUrl); } }; img.onerror=function(){ res(dataUrl); }; img.src=dataUrl; });
+}
+/* gli stessi controlli dell'archivio (regole Firestore), per dire esattamente cosa non va invece di «rifiutato» */
+function eventProblem(ev){
+  var n=function(x){ return Array.from(String(x||"")).length; }, I=ev.info||{};
+  if(n(ev.title)<3||n(ev.title)>60) return "Il titolo deve avere da 3 a 60 caratteri.";
+  if(n(ev.desc)>600) return "La descrizione è troppo lunga: al massimo 600 caratteri.";
+  if(!ev.photo||ev.photo.indexOf("data:image/jpeg;base64,")!==0) return "La foto non è valida: scegline un'altra.";
+  if(ev.photo.length>=200000) return "La foto è troppo pesante anche dopo la compressione: scegline un'altra, magari meno scura.";
+  if(n(ev.orgName)>24) return "Il tuo nome è troppo lungo: al massimo 24 caratteri (pagina «Io» → «Cambia il nome»).";
+  if(!(ev.deadline>Date.now())) return "La chiusura delle iscrizioni è già passata: spostala più avanti.";
+  if(!/^\d{4}-\d\d-\d\d$/.test(ev.from||"")||!/^\d{4}-\d\d-\d\d$/.test(ev.to||"")||ev.from>ev.to) return "Controlla le date del periodo.";
+  if(!(ev.min>=3)||!(ev.max>=ev.min)||ev.max>99) return "Controlla il numero di persone: minimo almeno 3, massimo fino a 99.";
+  if(ev.paypal&&!/^https:\/\/(www[.])?paypal[.](me|com)\/.+/.test(ev.paypal)) return "Il link PayPal deve essere del tipo https://paypal.me/tuonome.";
+  if(n(I.place)<3||n(I.place)>100) return "Il luogo deve avere da 3 a 100 caratteri.";
+  if(n(I.meet)>100||n(I.bring)>150||n(I.costNote)>80||n(I.pin)>200) return "Uno dei dettagli facoltativi è troppo lungo.";
+  if(!/^\d\d:\d\d$/.test(I.start||"")||String(I.end||"").length>5||!(I.cost>=0&&I.cost<=9999)) return "Controlla orari e costo.";
+  return "";
 }
 function cleanPaypal(s){
   s=(s||"").trim(); if(!s) return "";
@@ -1435,12 +1482,31 @@ function submitForm(err){
   var vi=validateInfo(form); if(vi.error) return fail(vi.error);
   var title=(form.title||"").trim(), desc=(form.desc||"").trim(), min=parseInt(form.min,10), max=parseInt(form.max,10), deadline=new Date(form.deadline).getTime();
   err.hidden=true;
-  var ev={title:title,desc:desc,photo:form.photo,from:form.from,to:form.to,deadline:deadline,min:min,max:max,fee:"",paypal:cleanPaypal(form.paypal),orgId:me.id,orgName:me.name,info:vi.info};
-  if(form.ideaById){ ev.ideaId=form.ideaId||""; ev.ideaById=form.ideaById; ev.ideaByName=form.ideaByName||""; }
   var btn=$("f-go"); submitting=true; if(btn){ btn.disabled=true; btn.textContent="Attacco…"; }
-  backend.create(ev).then(function(id){
-    submitting=false; form={}; tab="agenda"; markSeen(id); toast("Proposta in agenda. Segna i tuoi giorni, poi mandala nel gruppo."); render(); openEvent(id);
-  }).catch(function(e){ submitting=false; if(btn){ btn.disabled=false; btn.textContent="Attacca in agenda"; } fail(saveError(e)); });
+  var diag="";
+  function stop(m){ submitting=false; if(btn){ btn.disabled=false; btn.textContent="Attacca in agenda"; } fail(m); }
+  refit(form.photo).then(function(photo){
+    form.photo=photo;
+    var ev={title:title,desc:desc,photo:photo,from:form.from,to:form.to,deadline:deadline,min:min,max:max,fee:"",paypal:cleanPaypal(form.paypal),orgId:me.id,orgName:(me.name||"").slice(0,24),info:vi.info};
+    if(form.ideaById){ ev.ideaId=form.ideaId||""; ev.ideaById=form.ideaById; ev.ideaByName=form.ideaByName||""; }
+    var why=eventProblem(ev); if(why){ stop(why); return; }
+    var create=function(){ ev.deadline=Math.round(ev.deadline); return backend.create(Object.assign({},ev,{info:Object.assign({},ev.info)})); };
+    return create().catch(function(e){
+      /* rifiutato: rinfresco l'accesso, controllo il profilo e riprovo una volta */
+      if(e&&e.code==="permission-denied"&&backend.repair) return backend.repair().then(function(st){
+        diag=st+"-"+Math.round(photo.length/1000);
+        if(!(ev.deadline>Date.now()+60e3)) throw {code:"late"};
+        return create();
+      });
+      throw e;
+    }).then(function(id){
+      submitting=false; form={}; tab="agenda"; markSeen(id); toast("Proposta in agenda. Segna i tuoi giorni, poi mandala nel gruppo."); render(); openEvent(id);
+    });
+  }).catch(function(e){
+    var c=e&&e.code;
+    if(c==="late") return stop("Nel frattempo è passata l'ora di chiusura delle iscrizioni: spostala più avanti e riprova.");
+    stop(c==="permission-denied"?"L'archivio ha rifiutato la proposta anche al secondo tentativo. Chiudi KFS del tutto, riaprila dal link del gruppo e tocca di nuovo «Attacca in agenda». Se non va, manda a Vittorio questo codice: "+(diag||"R0")+".":saveError(e));
+  });
 }
 
 /* --- scheda evento --- */
@@ -2366,7 +2432,7 @@ function enter(){
   checkVersion();
 }
 /* chi tiene l'app aperta da ore vede quando esce una versione nuova */
-var APP_VERSION=15;
+var APP_VERSION=16;
 function checkVersion(){
   if(!backend.shared||typeof fetch!=="function") return;
   fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){
