@@ -1154,7 +1154,8 @@ function renderAgenda(v){
     var r=evaluate(e,now);
     if(!r.closed) open.push({e:e,r:r}); else if(r.upcoming) soon.push({e:e,r:r}); else past.push({e:e,r:r});
   });
-  open.sort(function(a,b){ return (waitsForMe(b.e)-waitsForMe(a.e))||(a.e.deadline-b.e.deadline); });
+  /* in ordine di data dell'attività: prima quella che viene prima; a parità, chi chiude prima le iscrizioni */
+  open.sort(function(a,b){ return (a.e.from<b.e.from?-1:a.e.from>b.e.from?1:0)||(a.e.to<b.e.to?-1:a.e.to>b.e.to?1:0)||(a.e.deadline-b.e.deadline); });
   soon.sort(function(a,b){return a.r.best.day<b.r.best.day?-1:1;});
   past.sort(function(a,b){return b.e.deadline-a.e.deadline;});
   var A=analyze(), waiting=open.filter(function(x){return waitsForMe(x.e);}).length;
@@ -2365,7 +2366,7 @@ function enter(){
   checkVersion();
 }
 /* chi tiene l'app aperta da ore vede quando esce una versione nuova */
-var APP_VERSION=14;
+var APP_VERSION=15;
 function checkVersion(){
   if(!backend.shared||typeof fetch!=="function") return;
   fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){
