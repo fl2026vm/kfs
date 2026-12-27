@@ -1,0 +1,44 @@
+# KFS · manutenzione dell'archivio, solo a mano. Il log è pubblico: escono solo numeri e un elenco cifrato.
+name: Manutenzione KFS
+
+on:
+  workflow_dispatch:
+    inputs:
+      azione:
+        description: "cerca = elenco cifrato delle proposte · elimina = cancella la proposta indicata"
+        type: choice
+        options: [cerca, elimina]
+        default: cerca
+      percorso:
+        description: "Solo per elimina: percorso della proposta (kfs_events/... o kfs_g/.../events/...)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manutenzione
+  cancel-in-progress: false
+
+jobs:
+  archivio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: engine/package-lock.json
+      - name: Prepara
+        working-directory: engine
+        run: npm ci --omit=dev --no-audit --no-fund
+      - name: Esegui
+        working-directory: engine
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          AZIONE: ${{ inputs.azione }}
+          PERCORSO: ${{ inputs.percorso }}
+        run: node admin.mjs
